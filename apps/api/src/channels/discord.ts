@@ -66,7 +66,15 @@ export interface DiscordGiftBotDeps {
 const USER_ID = /^\d{5,25}$/;
 const CODE = /^[A-Za-z0-9_-]{10,32}$/;
 const EPHEMERAL = 64;
-// A click inside a thread names the thread, not the channel, so it fails the membership check (closed).
+const THREAD_TYPES = new Set([10, 11, 12]); // announcement, public and private threads
+
+/** For a click inside a thread, "<guild>:<parent channel>" from the signed body; null anywhere else. */
+function threadParentRef(b: Interaction): string | null {
+  const ch = b.channel;
+  if (!b.guild_id || !ch || ch.id !== b.channel_id || !THREAD_TYPES.has(ch.type ?? -1)) return null;
+  return ch.parent_id && USER_ID.test(ch.parent_id) ? `${b.guild_id}:${ch.parent_id}` : null;
+}
+
 const CARD_KINDS = new Set(["CLAIMED", "REFUNDED_EXPIRED", "REFUNDED_INELIGIBLE", "CANCELLED"]);
 
 /** Escapes Discord markdown and stops mentions (allowed_mentions is also empty on every message). */
@@ -102,6 +110,8 @@ interface Interaction {
   type?: number;
   guild_id?: string;
   channel_id?: string;
+  /** The channel the interaction came from; for a thread, its type and parent channel (part of the signed body). */
+  channel?: { id?: string; type?: number; parent_id?: string };
   member?: { user?: DiscordUser };
   user?: DiscordUser;
   data?: { name?: string; custom_id?: string; options?: { name?: string; value?: unknown }[] };
@@ -124,7 +134,7 @@ export class DiscordGiftBot {
     if (b.type === 3) {
       const id = b.data?.custom_id ?? "";
       if (!id.startsWith("claim:") || !CODE.test(id.slice(6))) return ephemeral("That button is not mine.");
-      return this.claim(u.id, id.slice(6), chatRef);
+      return this.claim(u.id, id.slice(6), chatRef, threadParentRef(b));
     }
     if (b.type !== 2) return ephemeral("I did not understand that.");
     const opt = (n: string) => b.data?.options?.find((o) => o.name === n)?.value;
@@ -136,7 +146,7 @@ export class DiscordGiftBot {
       case "claim": {
         const code = String(opt("code") ?? "").trim();
         if (!CODE.test(code)) return ephemeral("That gift code does not look right.");
-        return this.claim(u.id, code, chatRef);
+        return this.claim(u.id, code, chatRef, threadParentRef(b));
       }
       case "give":
         return this.give(u.id, (u.global_name ?? u.username ?? "A member").slice(0, 64), chatRef, opt);
@@ -189,14 +199,13 @@ export class DiscordGiftBot {
     return this.deps.limiter ? this.deps.limiter.take(key) : true;
   }
 
-  private async claim(userId: string, code: string, chatRef: string | null): Promise<object> {
+  private async claim(userId: string, code: string, chatRef: string | null, parentRef: string | null): Promise<object> {
     if (!this.allowed(`claim:${userId}`)) return ephemeral("Too many taps. Please wait a minute.");
-    const r = await claimLinkFor(this.deps.gifts, this.deps.principalKey, {
-      channel: "discord",
-      userId,
-      code,
-      seenChatRef: chatRef,
-    });
+    const link = (seen: string | null) =>
+      claimLinkFor(this.deps.gifts, this.deps.principalKey, { channel: "discord", userId, code, seenChatRef: seen });
+    let r = await link(chatRef);
+    // A thread inside the gift's channel counts as that channel; any other place is still refused.
+    if (!r.ok && r.reason === "NOT_IN_CHAT" && parentRef) r = await link(parentRef);
     if (!r.ok) return ephemeral(CLAIM_ERRORS[r.reason] ?? "That did not work.");
     const buttons: DiscordButton[] = [{ label: "Open your gift", url: r.url }];
     if (r.setupUrl) buttons.push({ label: "First time? Set up your passkey", url: r.setupUrl });

@@ -8,10 +8,12 @@ import {
   holdingsOf,
   linkChallenge,
   linkPasskey,
+  linkProofChallenge,
   readSession,
   senderGiftsOf,
   signInPasskey,
   signInStart,
+  signOut,
   webGiftDraft,
   WEB_SESSION_TTL_S,
   type ClaimPrincipal,
@@ -37,7 +39,7 @@ function cookieValue(req: FastifyRequest): string | null {
   return null;
 }
 
-export function sessionOf(d: GiftDeps, req: FastifyRequest): WebSession | null {
+export function sessionOf(d: GiftDeps, req: FastifyRequest): Promise<WebSession | null> {
   return readSession(d, cookieValue(req));
 }
 
@@ -51,7 +53,7 @@ export function webPrincipal(d: GiftDeps, base: (req: FastifyRequest) => Promise
     if (fromChat) return fromChat;
     const secret = req.headers[LINK_SECRET_HEADER];
     if (typeof secret !== "string" || !/^[0-9a-fA-F]{64}$/.test(secret)) return null;
-    const s = sessionOf(d, req);
+    const s = await sessionOf(d, req);
     if (!s) return null;
     return { channel: s.channel, platformUserId: s.platformUserId, linkSecret: `0x${secret.toLowerCase()}` as Hex };
   };
@@ -103,21 +105,26 @@ export function registerWebRoutes(app: FastifyInstance, ctx: WebRouteContext): v
     if (req.method !== "POST" || !req.url.startsWith("/v1/web/")) return;
     if (req.headers.origin !== site) return fail(reply, 403, "FORBIDDEN", "open this page from the Passround site");
   });
-  const signedIn = (req: FastifyRequest, reply: FastifyReply) => {
-    const s = sessionOf(d, req);
+  const signedIn = async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = await sessionOf(d, req);
     if (!s) fail(reply, 401, "UNAUTHORIZED", "sign in with your passkey");
     return s;
   };
 
   app.post("/v1/web/link/challenge", async (req, reply) =>
-    handle(reply, async () => ({ challenge: linkChallenge(d, String(body(req).token ?? "")), rpId: d.rp.rpId })),
+    handle(reply, async () => {
+      const token = String(body(req).token ?? "");
+      return { challenge: linkChallenge(d, token), proofChallenge: linkProofChallenge(d, token), rpId: d.rp.rpId };
+    }),
   );
 
   app.post("/v1/web/link", async (req, reply) => {
     const b = body(req);
     const reg = parseRegistration(b.registration);
-    if (typeof b.token !== "string" || !reg) return invalid(reply, ["token and registration are required"]);
-    return withSession(reply, () => linkPasskey(d, b.token as string, reg));
+    const proof = parseAssertion(b.proof);
+    if (typeof b.token !== "string" || !reg || !proof)
+      return invalid(reply, ["token, registration and proof are required"]);
+    return withSession(reply, () => linkPasskey(d, b.token as string, reg, proof));
   });
 
   app.post("/v1/web/signin/start", async (_req, reply) =>
@@ -132,23 +139,24 @@ export function registerWebRoutes(app: FastifyInstance, ctx: WebRouteContext): v
     return withSession(reply, () => signInPasskey(d, b.token as string, b.credentialId as string, assertion));
   });
 
-  app.post("/v1/web/signout", async (_req, reply) => {
+  app.post("/v1/web/signout", async (req, reply) => {
+    await signOut(d, cookieValue(req)); // ends the session on the server, not only in this browser
     setSession(reply, "", 0);
     return handle(reply, async () => ({ signedOut: true }));
   });
 
   app.get("/v1/web/holdings", async (req, reply) => {
-    const s = signedIn(req, reply);
+    const s = await signedIn(req, reply);
     return s ? handle(reply, () => holdingsOf(d, s)) : reply;
   });
 
   app.get("/v1/web/gifts", async (req, reply) => {
-    const s = signedIn(req, reply);
+    const s = await signedIn(req, reply);
     return s ? handle(reply, async () => ({ gifts: await senderGiftsOf(d, s) })) : reply;
   });
 
   app.post("/v1/web/gifts", async (req, reply) => {
-    const s = signedIn(req, reply);
+    const s = await signedIn(req, reply);
     if (!s) return reply;
     const b = body(req);
     const errors = giftInputErrors(b);

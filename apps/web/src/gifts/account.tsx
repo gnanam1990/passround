@@ -3,7 +3,7 @@
 // per-slot states. Every value a person typed is rendered as text.
 import { useEffect, useId, useState } from "react";
 import { QrCode } from "../QrCode.tsx";
-import { ApiError, call, passkeyCreate, passkeySignIn, rawShares, shares, takeFragment } from "./api.ts";
+import { ApiError, call, passkeyCreate, passkeySign, passkeySignIn, rawShares, shares, takeFragment } from "./api.ts";
 import { Banner, Risk, Shell } from "./ui.tsx";
 
 interface Holding {
@@ -37,7 +37,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "Something wen
 
 export function LinkPage() {
   const [token] = useState(() => takeFragment().t);
-  const [ch, setCh] = useState<{ challenge: string; rpId: string } | null>(null);
+  const [ch, setCh] = useState<{ challenge: string; proofChallenge: string; rpId: string } | null>(null);
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -45,7 +45,9 @@ export function LinkPage() {
       setErr("This setup link is incomplete. Send /setup to the bot again for a new one.");
       return;
     }
-    call<{ challenge: string; rpId: string }>("POST", "/v1/web/link/challenge", { token }).then(setCh, (e) =>
+    call<{ challenge: string; proofChallenge: string; rpId: string }>("POST", "/v1/web/link/challenge", {
+      token,
+    }).then(setCh, (e) =>
       setErr(
         e instanceof ApiError && e.code === "BAD_LINK"
           ? "This setup link has expired. Send /setup to the bot again for a new one."
@@ -59,7 +61,9 @@ export function LinkPage() {
     setErr(null);
     try {
       const registration = await passkeyCreate(ch.challenge, ch.rpId);
-      await call("POST", "/v1/web/link", { token, registration });
+      // A second prompt: the new passkey signs once, which proves this device holds its private key.
+      const proof = await passkeySign(ch.proofChallenge, registration.credentialId);
+      await call("POST", "/v1/web/link", { token, registration, proof });
       setState("done");
     } catch (e) {
       setState("idle");

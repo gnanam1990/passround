@@ -9,6 +9,7 @@ import {
   holdingsOf,
   linkChallenge,
   linkPasskey,
+  linkProofChallenge,
   linkToken,
   readSession,
   reconcileAll,
@@ -35,24 +36,30 @@ const code = (p: Promise<unknown>) =>
     (e: unknown) => (e instanceof GiftError ? e.code : String(e)),
   );
 
+const proofOf = (auth: SoftwareAuthenticator, token: string) => auth.assert(linkProofChallenge(w.deps, token));
+const full = (auth: SoftwareAuthenticator, token: string) =>
+  [auth.register(linkChallenge(w.deps, token)), proofOf(auth, token)] as const;
+
 describe("link a chat user to a passkey", () => {
   it("links once, opens a session, and refuses a second passkey for the same user", async () => {
     const auth = new SoftwareAuthenticator(RP.rpId, RP.origin);
     const token = linkToken(w.deps, "telegram", "4242");
     const challenge = linkChallenge(w.deps, token);
-    const out = await linkPasskey(w.deps, token, auth.register(challenge));
+    const out = await linkPasskey(w.deps, token, auth.register(challenge), proofOf(auth, token));
     expect(out.account).toMatch(/^0x[0-9a-fA-F]{40}$/);
-    expect(readSession(w.deps, out.session)).toMatchObject({ channel: "telegram", platformUserId: "4242" });
+    expect(await readSession(w.deps, out.session)).toMatchObject({ channel: "telegram", platformUserId: "4242" });
     expect((await w.deps.senders.accountFor("telegram", "4242"))?.key).toMatchObject({ qx: auth.publicKey.qx });
 
-    // The same passkey again is fine (a retried page); a different one is refused.
-    expect(await code(linkPasskey(w.deps, token, auth.register(challenge)))).toBe("ok");
+    // A new link with the same passkey is fine; a different passkey is refused.
+    const again = linkToken(w.deps, "telegram", "4242");
+    expect(await code(linkPasskey(w.deps, again, ...full(auth, again)))).toBe("ok");
     const other = new SoftwareAuthenticator(RP.rpId, RP.origin);
-    expect(await code(linkPasskey(w.deps, token, other.register(challenge)))).toBe("ALREADY_LINKED");
+    const third = linkToken(w.deps, "telegram", "4242");
+    expect(await code(linkPasskey(w.deps, third, ...full(other, third)))).toBe("ALREADY_LINKED");
     // Another user cannot register a credential id that is already linked to someone else.
     const t2 = linkToken(w.deps, "telegram", "4243");
     const clash = new SoftwareAuthenticator(RP.rpId, RP.origin, auth.publicKey.credentialId);
-    expect(await code(linkPasskey(w.deps, t2, clash.register(linkChallenge(w.deps, t2))))).toBe("ALREADY_LINKED");
+    expect(await code(linkPasskey(w.deps, t2, ...full(clash, t2)))).toBe("ALREADY_LINKED");
   }, 60_000);
 
   it("refuses forged or expired tokens and registrations for another challenge or origin", async () => {
@@ -60,16 +67,16 @@ describe("link a chat user to a passkey", () => {
     const token = linkToken(w.deps, "telegram", "777");
     const challenge = linkChallenge(w.deps, token);
     const forged = `${token.slice(0, -2)}xx`;
-    expect(await code(linkPasskey(w.deps, forged, auth.register(challenge)))).toBe("BAD_LINK");
+    const proof = proofOf(auth, token);
+    expect(await code(linkPasskey(w.deps, forged, auth.register(challenge), proof))).toBe("BAD_LINK");
     const wrong = `0x${"00".repeat(32)}` as Hex;
-    expect(await code(linkPasskey(w.deps, token, auth.register(wrong)))).toBe("BAD_PASSKEY");
-    expect(await code(linkPasskey(w.deps, token, auth.register(challenge, { origin: "https://evil.test" })))).toBe(
-      "BAD_PASSKEY",
-    );
+    expect(await code(linkPasskey(w.deps, token, auth.register(wrong), proof))).toBe("BAD_PASSKEY");
+    const evil = auth.register(challenge, { origin: "https://evil.test" });
+    expect(await code(linkPasskey(w.deps, token, evil, proof))).toBe("BAD_PASSKEY");
     w.setNow(new Date(Date.now() + 16 * 60_000));
-    expect(await code(linkPasskey(w.deps, token, auth.register(challenge)))).toBe("BAD_LINK");
+    expect(await code(linkPasskey(w.deps, token, auth.register(challenge), proof))).toBe("BAD_LINK");
     w.setNow(null);
-    expect(readSession(w.deps, "nope")).toBeNull();
+    expect(await readSession(w.deps, "nope")).toBeNull();
   });
 });
 
@@ -77,12 +84,12 @@ describe("sign in, holdings, give and sender gifts", () => {
   it("signs in with the linked passkey, shows holdings, drafts a link gift and lists its slots", async () => {
     const auth = new SoftwareAuthenticator(RP.rpId, RP.origin);
     const token = linkToken(w.deps, "telegram", "9001");
-    const { account } = await linkPasskey(w.deps, token, auth.register(linkChallenge(w.deps, token)));
+    const { account } = await linkPasskey(w.deps, token, ...full(auth, token));
     await w.mint(account, 3n * 10n ** 8n);
 
     const start = signInStart(w.deps);
     const signed = await signInPasskey(w.deps, start.token, auth.publicKey.credentialId, auth.assert(start.challenge));
-    const s = readSession(w.deps, signed.session)!;
+    const s = (await readSession(w.deps, signed.session))!;
     expect(s).toMatchObject({ channel: "telegram", platformUserId: "9001", account });
     // Single use, and an unknown credential is refused.
     expect(

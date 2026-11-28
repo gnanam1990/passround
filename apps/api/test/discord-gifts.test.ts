@@ -82,6 +82,11 @@ const click = (user: string, customId: string, channel = CHANNEL) => ({
   member: { user: { id: user } },
   data: { custom_id: customId },
 });
+/** A click inside a thread: Discord names the thread as the channel and sends its parent in the signed body. */
+const thread = (user: string, customId: string, parent: string) => ({
+  ...click(user, customId, "900000000000000055"),
+  channel: { id: "900000000000000055", type: 11, parent_id: parent },
+});
 const ask = async (body: unknown) => (await bot.interaction(body)) as Reply;
 const buttonsOf = (r: Reply) => r.data.components.flatMap((row) => row.components);
 const deliver = () => dispatchGiftNotices(w.deps, bot.handleNotice);
@@ -127,6 +132,17 @@ describe("Discord /give and claim", () => {
     const elsewhere = await ask(click(BOB, `claim:${code}`, "900000000000000099"));
     expect(elsewhere.data.content).toContain("for the chat where it was posted");
     expect(buttonsOf(elsewhere)).toHaveLength(0);
+
+    // A thread inside the gift's channel counts as that channel; a thread under any other channel does not.
+    const inThread = await ask(thread(BOB, `claim:${code}`, CHANNEL));
+    expect(buttonsOf(inThread)[0]!.url).toContain("#p=");
+    const otherThread = await ask(thread(BOB, `claim:${code}`, "900000000000000099"));
+    expect(otherThread.data.content).toContain("for the chat where it was posted");
+    const fakeParent = await ask({
+      ...thread(BOB, `claim:${code}`, CHANNEL),
+      channel: { id: "900000000000000077", type: 0, parent_id: CHANNEL },
+    });
+    expect(buttonsOf(fakeParent)).toHaveLength(0); // only real thread types use the parent
   }, 120_000);
 
   it("refuses channel gifts outside a server, asks unlinked senders to /setup, and /setup gives a link", async () => {

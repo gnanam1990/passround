@@ -110,7 +110,8 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Passkey setup on real phones.** From the test bot, send `/setup`, open the link on an Android and an iPhone,
   create the passkey, then sign in on `/me` and check the address and QR. The passkey prompts are the owner's.
 - [ ] **Lost passkey support.** Decide how a user who lost their passkey gets relinked (today: an operator deletes the
-  `gift_accounts` row after checking the chat account, then the user runs `/setup` again).
+  `gift_accounts` row after checking the chat account, then the user runs `/setup` again; linking the new passkey
+  ends every old web session of that user).
 
 ## M08 — Discord and LINE
 - [ ] **Discord (owner).** Read Discord's developer policy (S7) and decide. If yes: create the application and bot,

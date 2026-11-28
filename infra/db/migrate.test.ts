@@ -30,6 +30,7 @@ describe("migration runner", () => {
       "2_gifts",
       "3_gift_channels",
       "4_web_passkeys",
+      "5_web_hardening",
     ]);
   });
 
@@ -38,7 +39,7 @@ describe("migration runner", () => {
     try {
       const c = await db.pool.connect();
       try {
-        expect(await migrateUp(c)).toEqual([1, 2, 3, 4]);
+        expect(await migrateUp(c)).toEqual([1, 2, 3, 4, 5]);
         const r = await c.query<{ table_name: string }>(
           "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'",
         );
