@@ -126,6 +126,8 @@ export interface GiftRuntime {
   setNoticeSender(send: (n: GiftNotice) => Promise<void>): void;
   /** M06: the Telegram gift bot, when Telegram is configured (the webhook route hands it gift commands). */
   telegramBot?: { handleMessage(m: never): Promise<boolean> };
+  /** M08: the Discord and LINE gift bots, when their flags are on (the server registers their webhooks). */
+  channels?: import("./channel-routes.ts").ChannelRouteContext;
 }
 
 /** The claim page sends the chat adapter's principal token in this header. */

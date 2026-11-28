@@ -111,3 +111,14 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
   create the passkey, then sign in on `/me` and check the address and QR. The passkey prompts are the owner's.
 - [ ] **Lost passkey support.** Decide how a user who lost their passkey gets relinked (today: an operator deletes the
   `gift_accounts` row after checking the chat account, then the user runs `/setup` again).
+
+## M08 — Discord and LINE
+- [ ] **Discord (owner).** Read Discord's developer policy (S7) and decide. If yes: create the application and bot,
+  set `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN` and `GIFTS_DISCORD_ENABLED=true`, set the interactions URL to
+  `https://<host>/v1/channels/discord/interactions`, and register the slash commands `/give` (options `shares`,
+  `stock`, `to` with choices channel or link, `person` as a user, `slots`, `message`, `expires_days`), `/claim`
+  (`code`) and `/setup`. Then run one gift and claim on Base Sepolia and put the hashes in `PROVEN.md`.
+- [ ] **LINE (owner).** Not for Japan. Create a Messaging API channel, set `LINE_CHANNEL_SECRET`,
+  `LINE_CHANNEL_ACCESS_TOKEN` and `GIFTS_LINE_ENABLED=true`, and set the webhook to
+  `https://<host>/v1/channels/line/webhook`. Then run one gift and claim on Base Sepolia and record the hashes.
+- [x] **Slack.** Not built (S7: Slack Marketplace guidelines bar apps that enable financial transactions).

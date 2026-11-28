@@ -50,6 +50,10 @@ import { runLifecycleJobs } from "./jobs.ts";
 import { buildServer } from "./server.ts";
 import { runWorkersOnce } from "./workers.ts";
 import { buildGiftRuntime } from "./gift-runtime.ts";
+import type { ChannelRouteContext } from "./channel-routes.ts";
+import { DiscordGiftBot, discordRestApi } from "./channels/discord.ts";
+import { LineGiftBot, lineRestApi } from "./channels/line.ts";
+import { combineNoticeSenders, type GiftNotice } from "@passround/gifts";
 import { SenderLease } from "./sender-lease.ts";
 import {
   openPaymentsOnOtherVaults,
@@ -207,6 +211,38 @@ export function buildRuntime(
     });
     gifts.setNoticeSender(giftBot.handleNotice);
     gifts.telegramBot = giftBot as never;
+  }
+  // M08: Discord and LINE gift bots, each behind its own flag; notices go to every enabled channel.
+  if (gifts && config.gifts) {
+    const gc = config.giftChannels;
+    const senders: ((n: GiftNotice) => Promise<void>)[] = [];
+    if (gifts.telegramBot) senders.push((gifts.telegramBot as unknown as GiftBot).handleNotice);
+    const channels: ChannelRouteContext = { log };
+    const principalKey = config.gifts.principalKey;
+    const limiter = () => new TokenBucket(5, 5 / 60);
+    if (gc.discord) {
+      const bot = new DiscordGiftBot({
+        gifts: gifts.deps,
+        api: discordRestApi(gc.discord.botToken, gc.discord.apiBase),
+        principalKey,
+        limiter: limiter(),
+      });
+      channels.discord = { publicKey: gc.discord.publicKey, bot };
+      senders.push(bot.handleNotice);
+    }
+    if (gc.line) {
+      const bot = new LineGiftBot({
+        gifts: gifts.deps,
+        api: lineRestApi(gc.line.accessToken, gc.line.apiBase),
+        principalKey,
+        limiter: limiter(),
+      });
+      channels.line = { channelSecret: gc.line.channelSecret, bot };
+      senders.push(bot.handleNotice);
+    }
+    if (senders.length > 1) gifts.setNoticeSender(combineNoticeSenders(...senders));
+    else if (senders.length === 1 && !gifts.telegramBot) gifts.setNoticeSender(senders[0]!);
+    gifts.channels = channels;
   }
   const cp: ControlPlane = {
     ...(gifts ? { gifts } : {}),

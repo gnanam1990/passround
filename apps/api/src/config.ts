@@ -45,6 +45,11 @@ export interface RuntimeConfig {
   legacyOrigin: { origin: string; rpId: string } | null;
   operatorSessionSecret: string;
   telegram: { botToken: string; webhookSecret: string; botUsername: string; apiBase: string } | null;
+  /** M08: gift channels beyond Telegram, each behind its own flag (Slack is not built: docs/SPIKES.md S7). */
+  giftChannels: {
+    discord: { publicKey: string; botToken: string; apiBase: string } | null;
+    line: { channelSecret: string; accessToken: string; apiBase: string } | null;
+  };
   /** DR-0031: website wallets allowed in any 24 hours (0 turns website creation off). */
   webWalletDailyCap: number;
   /** Audit run-2 F-24: proxies in front of the server whose X-Forwarded-For entry is trusted (0 = none). */
@@ -244,6 +249,27 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     };
   }
 
+  // M08: Discord and LINE gifts are off unless their flag is "true" and their credentials are set.
+  const flag = (n: string) => env[n]?.trim().toLowerCase() === "true";
+  const giftChannels: RuntimeConfig["giftChannels"] = { discord: null, line: null };
+  if (flag("GIFTS_DISCORD_ENABLED")) {
+    const publicKey = need("DISCORD_PUBLIC_KEY");
+    const discordBotToken = need("DISCORD_BOT_TOKEN");
+    if (publicKey && !/^[0-9a-fA-F]{64}$/.test(publicKey))
+      problems.push("DISCORD_PUBLIC_KEY must be 64 hex characters");
+    giftChannels.discord = {
+      publicKey,
+      botToken: discordBotToken,
+      apiBase: (env.DISCORD_API_BASE?.trim() || "https://discord.com/api/v10").replace(/\/+$/, ""),
+    };
+  }
+  if (flag("GIFTS_LINE_ENABLED"))
+    giftChannels.line = {
+      channelSecret: need("LINE_CHANNEL_SECRET"),
+      accessToken: need("LINE_CHANNEL_ACCESS_TOKEN"),
+      apiBase: (env.LINE_API_BASE?.trim() || "https://api.line.me").replace(/\/+$/, ""),
+    };
+
   // DR-0031: each website wallet is a sponsored deployment; this caps them per 24 hours (0 = off).
   const capRaw = env.WEB_WALLET_DAILY_CAP?.trim();
   const webWalletDailyCap = capRaw ? Number(capRaw) : 50;
@@ -351,6 +377,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     legacyOrigin,
     operatorSessionSecret,
     telegram,
+    giftChannels,
     signIn,
     webWalletDailyCap,
     trustProxyHops,
