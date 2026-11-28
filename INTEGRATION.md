@@ -96,3 +96,12 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Scripted group run on Base Sepolia.** In a test group: a 3-slot group gift, 2 claims from two accounts, 1
   "Send it back", 1 expiry refund. Verify: the card ends at "All slots are taken or returned", the sender gets two DMs,
   and the hashes go into `PROVEN.md`. Screenshots without personal data go in `docs/evidence-public/`.
+
+## M07 — Web gift pages
+- [ ] **Lighthouse (owner, real host).** Run Lighthouse mobile on `/` and on a live `/g/<code>` page; both need
+  performance ≥ 85. Record the numbers in `PROVEN.md`.
+- [ ] **Real passkey on a phone.** Open an approval link and a claim link from Telegram on an Android and an iPhone,
+  approve with the device passkey, and check the transaction on Base Sepolia. The passkey prompt is the owner's to
+  complete.
+- [ ] **Edge country header.** Put the API behind Cloudflare with the `x-passround-edge` secret so `CF-IPCountry`
+  counts as a signal; without it every claim answers RETRY `SIGNAL_UNKNOWN` by design.

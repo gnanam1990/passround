@@ -43,7 +43,8 @@ import {
 import { rpOfOrigin } from "@passround/chain";
 import { createHash } from "node:crypto";
 import { getAddress, type Address, type Hex } from "viem";
-import { pickEncoding, webAppHtml, webAsset } from "./web-app.ts";
+import { pickEncoding, spaCsp, webAppHtml, webAsset } from "./web-app.ts";
+export { spaCsp };
 import {
   claimUsername,
   issueWebLinkCode,
@@ -81,21 +82,6 @@ import {
 import { cspFor, ME_JS, mePage, newNonce } from "./pages.ts";
 import { registerSignInRoutes } from "./sign-in-routes.ts";
 import { webSenders } from "./web-sender.ts";
-
-/** DR-0025: the React app's CSP. Same-origin scripts, styles and fonts; the nonce admits its entry script. */
-export function spaCsp(nonce: string): string {
-  return [
-    "default-src 'none'",
-    `script-src 'self' 'nonce-${nonce}'`,
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self'",
-    "img-src 'self' data:",
-    "connect-src 'self'",
-    "base-uri 'none'",
-    "form-action 'none'",
-    "frame-ancestors 'none'",
-  ].join("; ");
-}
 
 // DR-0060: what a LINKED session ("view and start") may not do. The server refuses these with 403 STEP_UP; the
 // page then asks for the passkey ("Confirm with passkey"), which signs in again at the PASSKEY level. Sends,
@@ -203,8 +189,7 @@ export function registerMeRoutes(app: FastifyInstance, cp: ControlPlane): void {
     reply.header("content-security-policy", cspFor(nonce));
     return reply.type("text/html; charset=utf-8").send(mePage(nonce));
   });
-  // DR-0044: passround.example is now the public home, so the bare domain opens the web app instead of a 404.
-  app.get("/", async (_req, reply) => reply.redirect("/me", 302));
+  // DR-0044's bare-domain route moved to gift-pages.ts (M07): the gift landing, or /me without a built app.
   app.get<{ Params: { file: string } }>("/app/assets/:file", async (req, reply) => {
     const a = webAsset(req.params.file);
     if (!a) return reply.code(404).send({ code: "NOT_FOUND", message: "not found" });

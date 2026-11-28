@@ -83,6 +83,7 @@ export type GiftErrorCode =
   | "EXPIRED"
   | "APPROVAL_EXPIRED"
   | "BAD_PASSKEY"
+  | "NO_PASSKEY"
   | "NOT_IN_AUDIENCE"
   | "ALREADY_TAKEN"
   | "RATE_LIMITED"

@@ -112,3 +112,12 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run apps/telegram/test/gift-bot.test.ts` | 0 | 4 on anvil + Postgres with a recorded Bot API: `/give` in a group drafts and DMs the approval; once funded the card is posted once with a Claim button; a member gets a personal claim link, someone who left the group does not; a claim edits the card in place (2 of 3 left); one claim per Telegram user per gift; a refusal and an expiry DM the sender; notices are sent once; `/give` is limited per group |
 | `vitest run apps/telegram/test/gift-text.test.ts` | 0 | 21: /give parsing (group, reply, link, mention, refusals with hints), escaping of names and messages, microcopy, banned phrases |
 | `vitest run packages/gifts/test/telegram-links.test.ts` | 0 | 5: claim principal tokens (gift-bound, expiring, unforgeable), account directory, sender reference |
+
+## M07 — Web gift pages (2026-11-28, Playwright against a mocked API; no real phone or passkey yet)
+
+| Command | Exit | Result |
+|---|---|---|
+| `pnpm test:web` | 0 | 30 on desktop and Pixel 7: landing (hero, steps, live stats strip, hidden on error), approval (preview, risk notice, passkey approve sends the browser shape, expired), gift card (slot dots, escaped message, claim to success, fragment removed, retry with "Send it back", final refusal without the country, countdown, ended), stats and legal; each page passes axe (no serious violations), has no sideways scroll at 360 px and no banned phrase |
+| `vitest run apps/api/test/gift-routes.test.ts` | 0 | 15 (2 new): browser-shaped assertions accepted for approve and claim; the receiver's key comes from the linked account; no linked account answers `NO_PASSKEY`; malformed browser assertions are refused |
+| `vitest run apps/api/test/gift-pages.test.ts` | 0 | 3: every gift page gets its own nonce, the SPA CSP, no-store and no-referrer; malformed ids 404; without a built app `/` redirects to `/me` |
+| `pnpm run ci` | 0 | verify, format, lint, typecheck, Vitest 529, check:lift, forge, build |

@@ -69,3 +69,18 @@ export function pickEncoding(a: WebAsset, acceptEncoding: string | undefined): {
   if (a.gzip && accepts("gzip")) return { encoding: "gzip", body: a.gzip };
   return { body: a.body };
 }
+
+/** DR-0025: the React app's CSP. Same-origin scripts, styles and fonts; the nonce admits its entry script. */
+export function spaCsp(nonce: string): string {
+  return [
+    "default-src 'none'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
