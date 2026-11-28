@@ -1,19 +1,190 @@
 {
-  "config": { "excluded": ["US", "CU", "IR", "KP", "SY"], "allowUnknownSignal": false },
+  "config": {
+    "excluded": [
+      "US",
+      "GB",
+      "CU",
+      "IR",
+      "KP",
+      "SY"
+    ],
+    "allowUnknownSignal": false
+  },
   "cases": [
-    { "id": 1, "declined": true, "declaredCountry": "US", "declaredAdult": true, "signalCountry": "US", "policyAuthorized": true, "paused": false, "result": "INELIGIBLE_FINAL", "reason": "DECLINED" },
-    { "id": 2, "declined": false, "declaredCountry": "ID", "declaredAdult": true, "signalCountry": "ID", "policyAuthorized": true, "paused": false, "result": "ELIGIBLE", "reason": "OK" },
-    { "id": 3, "declined": false, "declaredCountry": "US", "declaredAdult": true, "signalCountry": "US", "policyAuthorized": true, "paused": false, "result": "INELIGIBLE_FINAL", "reason": "DECLARED_EXCLUDED_COUNTRY" },
-    { "id": 4, "declined": false, "declaredCountry": "ID", "declaredAdult": false, "signalCountry": "ID", "policyAuthorized": true, "paused": false, "result": "INELIGIBLE_FINAL", "reason": "UNDER_18" },
-    { "id": 5, "declined": false, "declaredCountry": "ID", "declaredAdult": true, "signalCountry": "US", "policyAuthorized": true, "paused": false, "result": "RETRY", "reason": "SIGNAL_EXCLUDED_COUNTRY" },
-    { "id": 6, "declined": false, "declaredCountry": "ID", "declaredAdult": true, "signalCountry": null, "policyAuthorized": true, "paused": false, "result": "RETRY", "reason": "SIGNAL_UNKNOWN" },
-    { "id": 7, "declined": false, "declaredCountry": "ID", "declaredAdult": true, "signalCountry": "ID", "policyAuthorized": false, "paused": false, "result": "RETRY", "reason": "TOKEN_POLICY_BLOCKS_ADDRESS" },
-    { "id": 8, "declined": false, "declaredCountry": "ID", "declaredAdult": true, "signalCountry": "ID", "policyAuthorized": null, "paused": false, "result": "ELIGIBLE", "reason": "OK" },
-    { "id": 9, "declined": false, "declaredCountry": "ID", "declaredAdult": true, "signalCountry": "ID", "policyAuthorized": true, "paused": true, "result": "RETRY", "reason": "TOKEN_PAUSED" },
-    { "id": 10, "declined": false, "declaredCountry": "IR", "declaredAdult": true, "signalCountry": "DE", "policyAuthorized": true, "paused": false, "result": "INELIGIBLE_FINAL", "reason": "DECLARED_EXCLUDED_COUNTRY" },
-    { "id": 11, "declined": false, "declaredCountry": "SG", "declaredAdult": true, "signalCountry": "SG", "policyAuthorized": true, "paused": false, "result": "ELIGIBLE", "reason": "OK" },
-    { "id": 12, "declined": false, "declaredCountry": "id", "declaredAdult": true, "signalCountry": "ID", "policyAuthorized": true, "paused": false, "result": "ELIGIBLE", "reason": "OK" },
-    { "id": 13, "declined": false, "declaredCountry": "US", "declaredAdult": false, "signalCountry": "ID", "policyAuthorized": true, "paused": false, "result": "INELIGIBLE_FINAL", "reason": "DECLARED_EXCLUDED_COUNTRY" },
-    { "id": 14, "declined": false, "declaredCountry": "XX", "declaredAdult": true, "signalCountry": "ID", "policyAuthorized": true, "paused": false, "error": "INVALID_COUNTRY_CODE" }
+    {
+      "id": 1,
+      "declined": true,
+      "declaredCountry": "US",
+      "declaredAdult": true,
+      "signalCountry": "US",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "INELIGIBLE_FINAL",
+      "reason": "DECLINED"
+    },
+    {
+      "id": 2,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": "ID",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "ELIGIBLE",
+      "reason": "OK"
+    },
+    {
+      "id": 3,
+      "declined": false,
+      "declaredCountry": "US",
+      "declaredAdult": true,
+      "signalCountry": "US",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "INELIGIBLE_FINAL",
+      "reason": "DECLARED_EXCLUDED_COUNTRY"
+    },
+    {
+      "id": 4,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": false,
+      "signalCountry": "ID",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "INELIGIBLE_FINAL",
+      "reason": "UNDER_18"
+    },
+    {
+      "id": 5,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": "US",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "RETRY",
+      "reason": "SIGNAL_EXCLUDED_COUNTRY"
+    },
+    {
+      "id": 6,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": null,
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "RETRY",
+      "reason": "SIGNAL_UNKNOWN"
+    },
+    {
+      "id": 7,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": "ID",
+      "policyAuthorized": false,
+      "paused": false,
+      "result": "RETRY",
+      "reason": "TOKEN_POLICY_BLOCKS_ADDRESS"
+    },
+    {
+      "id": 8,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": "ID",
+      "policyAuthorized": null,
+      "paused": false,
+      "result": "ELIGIBLE",
+      "reason": "OK"
+    },
+    {
+      "id": 9,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": "ID",
+      "policyAuthorized": true,
+      "paused": true,
+      "result": "RETRY",
+      "reason": "TOKEN_PAUSED"
+    },
+    {
+      "id": 10,
+      "declined": false,
+      "declaredCountry": "IR",
+      "declaredAdult": true,
+      "signalCountry": "DE",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "INELIGIBLE_FINAL",
+      "reason": "DECLARED_EXCLUDED_COUNTRY"
+    },
+    {
+      "id": 11,
+      "declined": false,
+      "declaredCountry": "SG",
+      "declaredAdult": true,
+      "signalCountry": "SG",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "ELIGIBLE",
+      "reason": "OK"
+    },
+    {
+      "id": 12,
+      "declined": false,
+      "declaredCountry": "id",
+      "declaredAdult": true,
+      "signalCountry": "ID",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "ELIGIBLE",
+      "reason": "OK"
+    },
+    {
+      "id": 13,
+      "declined": false,
+      "declaredCountry": "US",
+      "declaredAdult": false,
+      "signalCountry": "ID",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "INELIGIBLE_FINAL",
+      "reason": "DECLARED_EXCLUDED_COUNTRY"
+    },
+    {
+      "id": 14,
+      "declined": false,
+      "declaredCountry": "XX",
+      "declaredAdult": true,
+      "signalCountry": "ID",
+      "policyAuthorized": true,
+      "paused": false,
+      "error": "INVALID_COUNTRY_CODE"
+    },
+    {
+      "id": 15,
+      "declined": false,
+      "declaredCountry": "GB",
+      "declaredAdult": true,
+      "signalCountry": "GB",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "INELIGIBLE_FINAL",
+      "reason": "DECLARED_EXCLUDED_COUNTRY"
+    },
+    {
+      "id": 16,
+      "declined": false,
+      "declaredCountry": "ID",
+      "declaredAdult": true,
+      "signalCountry": "GB",
+      "policyAuthorized": true,
+      "paused": false,
+      "result": "RETRY",
+      "reason": "SIGNAL_EXCLUDED_COUNTRY"
+    }
   ]
 }

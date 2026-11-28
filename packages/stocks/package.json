@@ -1,0 +1,10 @@
+{
+  "name": "@passround/stocks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stock registry, raw/UI unit maths and corporate-action reader. Pure, bigint only.",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

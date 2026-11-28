@@ -10,7 +10,11 @@ choose, and anything not claimed comes back to you. Built on Base for the Base S
 > **Risk notice.** A tokenized stock gives economic exposure to a share; it is not the share itself and gives no
 > voting rights. Its value can go down. Nothing here is investment advice. The contracts are unaudited.
 
-**Status: M00 (repo, lift and CI).** Nothing is live yet. The build plan is in `docs/build-pack/`.
+**Status: M01 (spikes and constants).** Nothing is live yet. The build plan is in `docs/build-pack/`; spike results
+are in `docs/SPIKES.md`.
+
+**Chat apps.** Telegram (a plain bot: the claim opens the Passround web page, because Telegram only allows TON in Mini
+Apps with crypto) and the web. Discord and LINE stay off until their platform rules are confirmed. No Slack.
 
 ## What is live
 _Nothing yet. Filled in from M04 (Base Sepolia) and M09 (mainnet), each with BaseScan links._

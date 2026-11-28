@@ -167,6 +167,9 @@ importers:
 
   packages/chain:
     dependencies:
+      ox:
+        specifier: 0.14.65
+        version: 0.14.65(typescript@5.9.3)
       viem:
         specifier: 2.57.18
         version: 2.57.18(typescript@5.9.3)
@@ -216,6 +219,8 @@ importers:
       viem:
         specifier: 2.57.18
         version: 2.57.18(typescript@5.9.3)
+
+  packages/stocks: {}
 
 packages:
 

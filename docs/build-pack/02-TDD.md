@@ -173,7 +173,7 @@ Assets at launch: 3 liquid stocks chosen in M09 from the snapshot (for example N
 | `signalCountry` (ISO-2 or null) | edge header or geo-IP (S6) | country code only, never the IP |
 | `policyAuthorized` (boolean or null) | `isAuthorized(transferPolicyId, recipient)` on the token, only if `policyExists` | yes |
 | `paused` (boolean) | token `isPaused(TRANSFER)` | yes |
-| `excluded` (set) | config `EXCLUDED_COUNTRIES`, default `US,CU,IR,KP,SY` ⚠ owner confirms | config |
+| `excluded` (set) | config `EXCLUDED_COUNTRIES`, default `US,GB,CU,IR,KP,SY` (owner, 2026-11-28; Crimea, DNR, LNR open) | config |
 
 ### 6.2 Rules (pure function, evaluated in this order)
 | # | Condition | Result | Slot |

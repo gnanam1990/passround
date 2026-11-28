@@ -68,3 +68,68 @@ bytes or UTF-16 text skipping the string scan. Both were fixed test first. The C
 which always runs the check, so a path mismatch can no longer skip it. Not fixed in M00: on `base-sepolia` the lifted
 single-asset address (`USDC_ADDRESS`) is no longer pinned to a known token; M02 replaces it with the per-asset stock
 allowlist, and no remote environment is configured before M04.
+
+## M01 — spikes and constants (2026-11-28)
+
+Evidence for each item is in `docs/SPIKES.md`.
+
+**D-14 Telegram is a plain bot, no Mini App (S4 fallback, forced by S7).** Telegram's Bot Developer Terms §7 require
+Mini Apps with crypto features, including their connected bot, to be TON-only; plain bots are exempt. Gift cards use URL
+buttons that open the Passround web claim page in the browser. The lifted Mini App path (`apps/api/src/web/miniapp.js`,
+`web_app` buttons, `tma` initData auth) is removed or replaced in M06/M07; the web claim page signs the receiver in with
+a passkey and links the chat identity through the bot (the lifted handoff and sign-in code). PRD and README updated.
+
+**D-15 Channels for v0.1 (S7).** Telegram: yes (plain bot). Slack: dropped (its Marketplace rules exclude apps that
+enable crypto transactions). Discord: behind a feature flag, off until the owner reads Discord's current Developer
+and Monetization policies (they block automated reads). LINE: behind a feature flag, never in Japan. Web: yes.
+
+**D-16 Gas path (S2): self-bundling relayer, F1.** The lifted relayer calls `EntryPoint.handleOps` itself and the
+paymaster only sponsors that relayer. No third-party bundler and no CDP Paymaster account are needed; the v0.6-only
+CDP Paymaster limit does not apply. EntryPoint v0.8 is live at the canonical address on Base and Base Sepolia.
+
+**D-17 Test tokens (S3).** The B20 factory works on Base Sepolia, so a real 8-decimal test stock can be created there
+(pending a funded key). Foundry 1.9 runs the real B20 precompiles on a fork (`--network base --hardfork base:Denim`),
+so M03 adds fork tests against the real token next to `MockB20` unit tests and invariants.
+
+**D-18 RPC provider needed.** The public Base RPC refuses `eth_getLogs` (HTTP 429 even for 1,000 blocks). The keeper,
+the reconciler and the corporate-action watcher need a provider RPC (owner account, pending). Base Blockscout sits
+behind a bot check and is not used.
+
+**D-19 Constants.** `packages/stocks/src/constants.ts` holds the product constants; the numeric ones and the B20
+policy scopes are mirrored in `contracts/src/PassroundTypes.sol`, and `packages/stocks/test/constants.test.ts` fails if
+they differ. The Tokenized Stocks API base has no trailing slash (with one it answers 404).
+
+**D-20 `docs/SPIKES.md` is allowed by `check:lift`** (exact path), as the module spec names it.
+
+### Digest ⚠ items after M01
+| ⚠ item | Status |
+|---|---|
+| Contracts as holders / executor policy | Resolved for NVDAc, TSLAc, AAPLc: policy 5 on every scope allows contracts; fork round trip passes. Real mainnet run pending (S1). |
+| No stock tokens on Base Sepolia; factory there? | Resolved: the factory answers on Base Sepolia; creating a token is pending a funded key. |
+| P256 precompile | Resolved: OpenZeppelin 5.6.1 `P256.verify` uses `0x…0100` and falls back to Solidity. |
+| Paymaster lists EntryPoint v0.6 only | Not relevant: self-bundling relayer with our own paymaster (D-16). EntryPoint v0.8 is deployed on Base. |
+| Builder Code attribution on the dashboard | Open: local suffix proof passes; dashboard check needs the registered code and a Sepolia op (S5). |
+| Excluded country list | Resolved by the owner (D-21): US, GB, CU, IR, KP, SY. Crimea, DNR and LNR still open. |
+| Vibenet chain and RPC | Open, not needed (Base Sepolia is enough). |
+| Fonts (UI spec) | Open until M07. |
+
+**D-21 Excluded countries (owner, 2026-11-28): `US,GB,CU,IR,KP,SY`.** The owner added the UK. Updated in
+`packages/stocks/src/constants.ts`, `docs/build-pack/08-reference/env.example`, `02-TDD.md` and the eligibility vectors
+(two new cases: declared GB is a final refusal, a GB signal is a retry). **Still open:** Crimea and the so-called DNR and
+LNR regions cannot be expressed as one ISO country code; the owner has not decided how to handle them.
+
+**D-22 Country signal (S6, owner, 2026-11-28): Cloudflare `CF-IPCountry`.** The site sits behind Cloudflare and the
+server reads only the two-letter country header; the IP is never stored. `ALLOW_UNKNOWN_SIGNAL` stays `false` (the
+default): a missing or unusable signal refuses the claim and keeps the slot open (rule 5). The header can only be
+trusted when requests reach the server through Cloudflare, so M05 accepts it only from the configured edge
+(`CLIENT_IP_HEADER`/`TRUST_PROXY_HOPS` pattern) and M09 checks the origin is not reachable directly.
+
+**D-23 Throwaway keys (owner-approved, 2026-11-28).** Two fresh keys were generated on the build machine and stored only
+in the gitignored `.env`: `SEPOLIA_DEPLOYER_PRIVATE_KEY` (address `0x179bf809D16379BA3A6100C7936789f3310c953E`, Base
+Sepolia deploys and test relaying) and `MAINNET_SPIKE_PRIVATE_KEY` (address `0xD5fD89f11B45D313f5f81Bae72609B9b2BE61172`,
+the S1 SpikeVault only). Neither is the owner, deployer, relayer or signer key of the real mainnet deployment.
+
+**D-24 Code first, integration later (owner, 2026-11-28).** Modules M01–M08 merge when their code, local and fork tests
+and CI are green and every Definition of Done line that does not need the owner is met. Lines that need the owner or a
+live network move to `INTEGRATION.md`, grouped by module, with steps and checks. The integration phase starts by
+7 Dec 2026. Nothing is spent, deployed or signed up for before then.
