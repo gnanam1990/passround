@@ -1,0 +1,17 @@
+{
+  "name": "@passround/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Canonical PaymentIntent domain, digest, state machine and journal (M01).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "viem": "2.57.18"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}

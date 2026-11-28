@@ -1,0 +1,17 @@
+{
+  "name": "@passround/reconciliation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reconciliation and economic-action journals.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@passround/chain": "workspace:*",
+    "@passround/domain": "workspace:*",
+    "@passround/policy": "workspace:*",
+    "pg": "8.23.1",
+    "viem": "2.57.18"
+  }
+}

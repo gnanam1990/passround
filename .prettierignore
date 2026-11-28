@@ -1,0 +1,14 @@
+node_modules
+pnpm-lock.yaml
+docs/build-pack
+contracts/out
+contracts/cache
+contracts/lib
+contracts/**/*.sol
+packages/domain/vectors
+.tools
+*.md
+packages/chain/src/generated
+packages/policy/vectors
+test-results
+playwright-report

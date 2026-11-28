@@ -1,0 +1,12 @@
+{
+  "name": "@passround/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Passround ClaimVault, RecipientBindingRegistry and local ERC-4337 test harness (Foundry).",
+  "dependencies": {
+    "@account-abstraction/contracts": "0.8.0",
+    "@openzeppelin/contracts": "5.6.1",
+    "forge-std": "github:foundry-rs/forge-std#f3dae6e6ee381f25eb6a246f7da9b85c91a68219"
+  }
+}

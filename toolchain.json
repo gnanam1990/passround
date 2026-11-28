@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "node": "22.23.1",
+  "pnpm": "10.34.9",
+  "foundry": {
+    "version": "v1.9.0",
+    "commit": "6056c5845d34205a83cf7108042adb137325c9df",
+    "assets": {
+      "win32-x64": {
+        "file": "foundry_v1.9.0_win32_amd64.zip",
+        "sha256": "2b02444d46c9218fe2e6be66015265ce131fe6b7c384e33e630b00f9a0bff072"
+      },
+      "linux-x64": {
+        "file": "foundry_v1.9.0_linux_amd64.tar.gz",
+        "sha256": "8d17599b42e3139f1a9c171be3798c4ed8e743ae17b84cc3435e57bf2a51ae99"
+      },
+      "darwin-arm64": {
+        "file": "foundry_v1.9.0_darwin_arm64.tar.gz",
+        "sha256": "38f9af72b266c38ce2e4dfc659ae9cbd1f78c01b34738a76b6c4cb9610579426"
+      }
+    }
+  },
+  "solc": "0.8.30",
+  "postgres": "embedded-postgres 18.6.0-beta.19 (PostgreSQL 18.x binaries via npm)"
+}

@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "variables": [
+    {
+      "name": "PASSROUND_ENVIRONMENT",
+      "secret": false,
+      "required": true,
+      "allowed": ["local", "base-sepolia", "base-mainnet"]
+    },
+    {
+      "name": "PASSROUND_TENANT_ID",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "DATABASE_URL",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "ARC_CHAIN_ID",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "ARC_RPC_URL_PRIMARY",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "ARC_RPC_URL_SECONDARY",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "USDC_ADDRESS",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "ENTRYPOINT_ADDRESS",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "CLAIM_VAULT_ADDRESS",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "BINDING_REGISTRY_ADDRESS",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "ACCOUNT_FACTORY_ADDRESS",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "PAYMASTER_ADDRESS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "ALLOWANCE_SPENDER_ADDRESS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "SPONSOR_GAS",
+      "secret": false,
+      "required": false,
+      "allowed": ["true", "false"]
+    },
+    {
+      "name": "GAS_MAX_FEE_PER_GAS_WEI",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "GAS_MAX_PRIORITY_FEE_PER_GAS_WEI",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "ARC_LOG_CHUNK_BLOCKS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "RELAYER_KEY_REF",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "RELAYER_PRIVATE_KEY",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "BINDING_SIGNER_KEY_REF",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "BINDING_SIGNER_PRIVATE_KEY",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "TENANT_KEY_ENCRYPTION_KEY",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "IDENTITY_COMMITMENT_KEY",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "APPROVAL_WEB_ORIGIN",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "WEBAUTHN_RP_ID",
+      "secret": false,
+      "required": true
+    },
+    {
+      "name": "WEBAUTHN_LEGACY_ORIGIN",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "OPERATOR_SESSION_SECRET",
+      "secret": true,
+      "required": true
+    },
+    {
+      "name": "TELEGRAM_BOT_TOKEN",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "TELEGRAM_WEBHOOK_SECRET",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "TELEGRAM_BOT_USERNAME",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "TELEGRAM_API_BASE",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "DISCORD_APPLICATION_ID",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "WEB_SIGN_IN",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "DISCORD_CLIENT_SECRET",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "DISCORD_AUTH_BASE",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "WEB_WALLET_DAILY_CAP",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "TRUST_PROXY_HOPS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "CLIENT_IP_HEADER",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "OPERATOR_CONTACT",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "DISCORD_API_BASE",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "X_OAUTH2_CLIENT_ID",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "X_OAUTH2_CLIENT_SECRET",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "X_AUTH_BASE",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "X_API_BASE",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "HOST",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "PORT",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "WORKER_INTERVAL_MS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "UNLINKED_RECIPIENT_MODE",
+      "secret": false,
+      "required": false,
+      "allowed": ["RESERVE", "INVITE_THEN_CLAIM"]
+    },
+    {
+      "name": "MAINNET_RELEASE_AUTHORIZED",
+      "secret": false,
+      "required": true,
+      "allowed": ["false"]
+    },
+    {
+      "name": "SITE_COMING_SOON",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "PASSROUND_LOG_STDOUT",
+      "secret": false,
+      "required": false
+    }
+  ]
+}

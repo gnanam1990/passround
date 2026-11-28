@@ -1,0 +1,25 @@
+node_modules/
+dist/
+coverage/
+.tools/
+.tmp/
+*.log
+.env
+.env.*
+!.env.example
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+evidence/runs/
+.DS_Store
+*.xcuserstate
+apps/imessage/**/xcuserdata/
+apps/imessage/.build/
+apps/imessage/Passround.xcodeproj/
+
+# Local CI reports (pnpm ci:local)
+.ci-local/
+
+# DR-0038: Playwright output
+test-results/
+playwright-report/

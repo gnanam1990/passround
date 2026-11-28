@@ -1,0 +1,20 @@
+{
+  "domain": { "name": "Passround", "version": "1", "chainId": "<8453 or 84532>", "verifyingContract": "<vault address>" },
+  "types": {
+    "ClaimTicket": [
+      { "name": "giftId", "type": "bytes32" },
+      { "name": "slot", "type": "uint16" },
+      { "name": "recipient", "type": "address" },
+      { "name": "identity", "type": "bytes32" },
+      { "name": "validUntil", "type": "uint64" },
+      { "name": "nonce", "type": "bytes32" }
+    ],
+    "IneligibleVerdict": [
+      { "name": "giftId", "type": "bytes32" },
+      { "name": "slot", "type": "uint16" },
+      { "name": "identity", "type": "bytes32" },
+      { "name": "reason", "type": "bytes32" },
+      { "name": "issuedAt", "type": "uint64" }
+    ]
+  }
+}

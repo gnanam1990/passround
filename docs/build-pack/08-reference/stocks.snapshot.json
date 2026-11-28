@@ -1,0 +1,1250 @@
+{
+ "source": "https://api.coinbase.com/v1/tokenized-stocks",
+ "retrieved": "2026-11-28",
+ "note": "Positive-supply records only. Reference data; re-fetch before use. nav_price is not an execution price.",
+ "count": 138,
+ "records": [
+  {
+   "symbol": "RKTc",
+   "name": "Rocket Companies, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1630,
+   "nav_price": null,
+   "address": "0xb200000000000000000000000D3176ee4af1102d"
+  },
+  {
+   "symbol": "LYFTc",
+   "name": "Lyft, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1470,
+   "nav_price": null,
+   "address": "0xB20000000000000000000005717Baa337022c782"
+  },
+  {
+   "symbol": "APPc",
+   "name": "AppLovin Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 66.01157522,
+   "nav_price": null,
+   "address": "0xb20000000000000000000006f910a0e7BBD3c168"
+  },
+  {
+   "symbol": "AMDc",
+   "name": "Advanced Micro Devices, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1248.44202168,
+   "nav_price": null,
+   "address": "0xB2000000000000000000000d8Ce462E99ee7A47B"
+  },
+  {
+   "symbol": "KSSc",
+   "name": "Kohl's Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 936,
+   "nav_price": null,
+   "address": "0xB200000000000000000000105A1f43ff3605C5De"
+  },
+  {
+   "symbol": "ANTc",
+   "name": "Anthropic, PBC",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 18339.59938358,
+   "nav_price": 91.43890733,
+   "address": "0xb20000000000000000000016e38FD364d271Ba28"
+  },
+  {
+   "symbol": "BEc",
+   "name": "Bloom Energy Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1575.42014732,
+   "nav_price": null,
+   "address": "0xb20000000000000000000016f9dfe862feBA122b"
+  },
+  {
+   "symbol": "SANc",
+   "name": "Banco Santander, S.A.",
+   "decimals": 8,
+   "multiplier": 1.0105710788687274,
+   "total_supply": 2491,
+   "nav_price": null,
+   "address": "0xB20000000000000000000017BB66E9301E913A99"
+  },
+  {
+   "symbol": "SKHYc",
+   "name": "SK hynix Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2804.7041319,
+   "nav_price": null,
+   "address": "0xb200000000000000000000187f7071D6E321a7d2"
+  },
+  {
+   "symbol": "PFEc",
+   "name": "Pfizer Inc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 9.86627835,
+   "nav_price": null,
+   "address": "0xB20000000000000000000018FE7eC7d6DfeeB528"
+  },
+  {
+   "symbol": "CRCLc",
+   "name": "Circle Internet Group Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3326.4313546,
+   "nav_price": 49.55,
+   "address": "0xB20000000000000000000019f6E7C675b73C2e4D"
+  },
+  {
+   "symbol": "TSLAc",
+   "name": "Tesla Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 6331.40192677,
+   "nav_price": 398.777,
+   "address": "0xb2000000000000000000001e800a7f5189430cD0"
+  },
+  {
+   "symbol": "BROSc",
+   "name": "Dutch Bros Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 693,
+   "nav_price": null,
+   "address": "0xB2000000000000000000001ECFAcCd9047D3B544"
+  },
+  {
+   "symbol": "SOUNc",
+   "name": "SoundHound AI, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 9453.93243255,
+   "nav_price": null,
+   "address": "0xB2000000000000000000002137743D4a01Fe4e88"
+  },
+  {
+   "symbol": "BRK.Bc",
+   "name": "Berkshire Hathaway Inc. Class B",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 251.16992071,
+   "nav_price": null,
+   "address": "0xb20000000000000000000024170488e788CBbCb4"
+  },
+  {
+   "symbol": "MRKc",
+   "name": "Merck & Co., Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 190,
+   "nav_price": null,
+   "address": "0xb200000000000000000000241fe94fe97FcBf034"
+  },
+  {
+   "symbol": "OPENc",
+   "name": "Opendoor Technologies Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 19800,
+   "nav_price": null,
+   "address": "0xb200000000000000000000259694B27Bf052E7d7"
+  },
+  {
+   "symbol": "HTZc",
+   "name": "Hertz Global Holdings, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 225.71941499,
+   "nav_price": null,
+   "address": "0xb2000000000000000000002601C5C94F435da168"
+  },
+  {
+   "symbol": "ARMc",
+   "name": "Arm Holdings plc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 304.49890308,
+   "nav_price": null,
+   "address": "0xB20000000000000000000026215D755356E5043f"
+  },
+  {
+   "symbol": "GOOGLc",
+   "name": "Alphabet Inc.",
+   "decimals": 8,
+   "multiplier": 1.0003771186767842,
+   "total_supply": 38324.89623246,
+   "nav_price": 276.02905646,
+   "address": "0xb2000000000000000000002D0BA3164cc74f58B7"
+  },
+  {
+   "symbol": "NIOc",
+   "name": "NIO Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 15319,
+   "nav_price": null,
+   "address": "0xb2000000000000000000002D2B5dc53c61f1bA06"
+  },
+  {
+   "symbol": "ISRGc",
+   "name": "Intuitive Surgical, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 58.5,
+   "nav_price": null,
+   "address": "0xB2000000000000000000002F7Bd112b645574214"
+  },
+  {
+   "symbol": "SEc",
+   "name": "Sea Limited",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 447,
+   "nav_price": null,
+   "address": "0xB2000000000000000000003088798F6d0722AaAC"
+  },
+  {
+   "symbol": "ADBEc",
+   "name": "Adobe Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 600,
+   "nav_price": null,
+   "address": "0xB20000000000000000000034533Ed3961f222Cd4"
+  },
+  {
+   "symbol": "ORCLc",
+   "name": "Oracle Corporation",
+   "decimals": 8,
+   "multiplier": 1.0000399883233386,
+   "total_supply": 3260.0648359,
+   "nav_price": null,
+   "address": "0xb200000000000000000000347AFbA223D7B6b63C"
+  },
+  {
+   "symbol": "LRCXc",
+   "name": "Lam Research Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 133.54755984,
+   "nav_price": null,
+   "address": "0xB20000000000000000000034975347FF1848AAb9"
+  },
+  {
+   "symbol": "ULc",
+   "name": "Unilever Plc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 564,
+   "nav_price": null,
+   "address": "0xB200000000000000000000349ef3Aa93a0897476"
+  },
+  {
+   "symbol": "MPc",
+   "name": "MP Materials Corp.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 750,
+   "nav_price": null,
+   "address": "0xB2000000000000000000003958003d801724F9d3"
+  },
+  {
+   "symbol": "SNDKc",
+   "name": "Sandisk Corporation",
+   "decimals": 8,
+   "multiplier": 8,
+   "total_supply": 3211.03853669,
+   "nav_price": 680.4,
+   "address": "0xb200000000000000000000397293Cb8cda9a10c5"
+  },
+  {
+   "symbol": "NEMc",
+   "name": "Newmont Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 245.99994377,
+   "nav_price": null,
+   "address": "0xb2000000000000000000003AA0410688bAf4Da88"
+  },
+  {
+   "symbol": "CMCSAc",
+   "name": "Comcast Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 972,
+   "nav_price": null,
+   "address": "0xb2000000000000000000003bd46dbdE905508B16"
+  },
+  {
+   "symbol": "RIVNc",
+   "name": "Rivian Automotive, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2232.42655743,
+   "nav_price": null,
+   "address": "0xB2000000000000000000003e4249C65bd6c037d9"
+  },
+  {
+   "symbol": "SOFIc",
+   "name": "SoFi Technologies, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1958.55365474,
+   "nav_price": null,
+   "address": "0xB2000000000000000000003eF37a7c863DC1482A"
+  },
+  {
+   "symbol": "DJTc",
+   "name": "Trump Media & Technology Group Corp.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 12337.7700557,
+   "nav_price": null,
+   "address": "0xb200000000000000000000428E3a3eebBb20692B"
+  },
+  {
+   "symbol": "CROXc",
+   "name": "Crocs, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 156,
+   "nav_price": null,
+   "address": "0xb200000000000000000000431a5C1E48E3b1d130"
+  },
+  {
+   "symbol": "WULFc",
+   "name": "TeraWulf Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2490,
+   "nav_price": null,
+   "address": "0xb200000000000000000000432a1d2Bd864ACEc82"
+  },
+  {
+   "symbol": "HIMSc",
+   "name": "Hims & Hers Health, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 19565.50674893,
+   "nav_price": null,
+   "address": "0xB20000000000000000000043a599976181Bcf336"
+  },
+  {
+   "symbol": "WENc",
+   "name": "Wendy's Co",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3052.53238697,
+   "nav_price": null,
+   "address": "0xB20000000000000000000044E3CD7a0E1028E57a"
+  },
+  {
+   "symbol": "PYPLc",
+   "name": "PayPal Holdings, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 615.06274496,
+   "nav_price": null,
+   "address": "0xb200000000000000000000450ad3abE5d4846c6E"
+  },
+  {
+   "symbol": "MSTRc",
+   "name": "Strategy Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 22997.97804302,
+   "nav_price": 81.54,
+   "address": "0xb2000000000000000000004884b426556b92883d"
+  },
+  {
+   "symbol": "TKRc",
+   "name": "The Timken Company",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 245,
+   "nav_price": null,
+   "address": "0xB20000000000000000000049B9fC3b3c8C9402ff"
+  },
+  {
+   "symbol": "SNOWc",
+   "name": "Snowflake Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 500,
+   "nav_price": null,
+   "address": "0xB2000000000000000000004AcDC9A922FCfBCc7f"
+  },
+  {
+   "symbol": "INTCc",
+   "name": "Intel Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2699.93638445,
+   "nav_price": 56.97005,
+   "address": "0xB2000000000000000000004AFF16039bA04bdFBc"
+  },
+  {
+   "symbol": "AALc",
+   "name": "American Airlines Group Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1990,
+   "nav_price": null,
+   "address": "0xB2000000000000000000004FeB8D277Dd14b08Bb"
+  },
+  {
+   "symbol": "BIRDc",
+   "name": "Smartbird, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1,
+   "nav_price": null,
+   "address": "0xB200000000000000000000535fE96f18204BFD96"
+  },
+  {
+   "symbol": "ULTAc",
+   "name": "Ulta Beauty, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 38.9,
+   "nav_price": null,
+   "address": "0xb20000000000000000000053d000bAC95662D1e4"
+  },
+  {
+   "symbol": "QCOMc",
+   "name": "Qualcomm Incorporated",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 160.68524724,
+   "nav_price": null,
+   "address": "0xB2000000000000000000005672D78eFF30D24665"
+  },
+  {
+   "symbol": "NFLXc",
+   "name": "Netflix Inc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 6859.74896032,
+   "nav_price": null,
+   "address": "0xb20000000000000000000058B8c947e44011dFE6"
+  },
+  {
+   "symbol": "IONQc",
+   "name": "IonQ, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1060,
+   "nav_price": null,
+   "address": "0xb20000000000000000000058F143099d5F79b0ec"
+  },
+  {
+   "symbol": "NOKc",
+   "name": "Nokia Corporation",
+   "decimals": 8,
+   "multiplier": 1.0019604756256093,
+   "total_supply": 5644.30348936,
+   "nav_price": null,
+   "address": "0xB2000000000000000000005ac674f707E357409c"
+  },
+  {
+   "symbol": "NDSNc",
+   "name": "Nordson Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 77.9,
+   "nav_price": null,
+   "address": "0xb2000000000000000000005B1E5aD3c6aeaBedDd"
+  },
+  {
+   "symbol": "RBLXc",
+   "name": "Roblox Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 73.40046308,
+   "nav_price": null,
+   "address": "0xB2000000000000000000005bd7AE89b9E6189Bb5"
+  },
+  {
+   "symbol": "YUMc",
+   "name": "YUM! Brands, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 150,
+   "nav_price": null,
+   "address": "0xB2000000000000000000005C8324136dE0f4134a"
+  },
+  {
+   "symbol": "AEOc",
+   "name": "American Eagle Outfitters, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1130,
+   "nav_price": null,
+   "address": "0xB2000000000000000000006064f8EC027f042294"
+  },
+  {
+   "symbol": "VALEc",
+   "name": "Vale S.A.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3503,
+   "nav_price": null,
+   "address": "0xB20000000000000000000063376b142C0764B489"
+  },
+  {
+   "symbol": "CRMc",
+   "name": "Salesforce, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 140,
+   "nav_price": null,
+   "address": "0xB2000000000000000000006432a3a7991e718DBB"
+  },
+  {
+   "symbol": "RDDTc",
+   "name": "Reddit, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 651.79872126,
+   "nav_price": null,
+   "address": "0xb20000000000000000000066242d4067724cB7A1"
+  },
+  {
+   "symbol": "CIFRc",
+   "name": "Cipher Digital Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 4540,
+   "nav_price": null,
+   "address": "0xB200000000000000000000690275843B6e246286"
+  },
+  {
+   "symbol": "ELFc",
+   "name": "e.l.f. Beauty, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 230,
+   "nav_price": null,
+   "address": "0xb2000000000000000000006b7f6966EE0453E251"
+  },
+  {
+   "symbol": "HUTc",
+   "name": "Hut 8 Corp.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 512,
+   "nav_price": null,
+   "address": "0xb2000000000000000000006Ee1C139a723872e09"
+  },
+  {
+   "symbol": "HOODc",
+   "name": "Robinhood Markets, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 5032.98518689,
+   "nav_price": null,
+   "address": "0xb2000000000000000000006F944897540579D3f2"
+  },
+  {
+   "symbol": "CBRSc",
+   "name": "Cerebras Systems Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2.9058763,
+   "nav_price": null,
+   "address": "0xb200000000000000000000720133EeDF525f93E2"
+  },
+  {
+   "symbol": "BALLc",
+   "name": "Ball Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 372,
+   "nav_price": null,
+   "address": "0xb200000000000000000000747BFfA52Fe2C2510B"
+  },
+  {
+   "symbol": "GMEc",
+   "name": "GameStop Corp.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 6490.00732968,
+   "nav_price": null,
+   "address": "0xb2000000000000000000007790ed6E48e06eD935"
+  },
+  {
+   "symbol": "BIIBc",
+   "name": "Biogen Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 95.6,
+   "nav_price": null,
+   "address": "0xB20000000000000000000077bbd6469ecFE8c0b4"
+  },
+  {
+   "symbol": "NVDAc",
+   "name": "NVIDIA Corporation",
+   "decimals": 8,
+   "multiplier": 1.0005379395763694,
+   "total_supply": 72958.85319277,
+   "nav_price": 149.61143864,
+   "address": "0xb20000000000000000000078ee7ce2fE4908108C"
+  },
+  {
+   "symbol": "VSTc",
+   "name": "Vistra Corp.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 215,
+   "nav_price": null,
+   "address": "0xB20000000000000000000079DC24fe2FBD09110f"
+  },
+  {
+   "symbol": "SPCXc",
+   "name": "Space Exploration Technologies Corp.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 31003.21302107,
+   "nav_price": 132.307,
+   "address": "0xb2000000000000000000007b9fcbd005511aCBd5"
+  },
+  {
+   "symbol": "PLTRc",
+   "name": "Palantir Technologies Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3048.37037466,
+   "nav_price": null,
+   "address": "0xb2000000000000000000007d16372840dF4dAbbe"
+  },
+  {
+   "symbol": "NOWc",
+   "name": "ServiceNow, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1400,
+   "nav_price": null,
+   "address": "0xB20000000000000000000082Cd2C7801305808Df"
+  },
+  {
+   "symbol": "ONc",
+   "name": "ON Semiconductor Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 400,
+   "nav_price": null,
+   "address": "0xB20000000000000000000085367ee92c15B5F613"
+  },
+  {
+   "symbol": "WWc",
+   "name": "WW International, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3190,
+   "nav_price": null,
+   "address": "0xb20000000000000000000089221e238277d52515"
+  },
+  {
+   "symbol": "AFRMc",
+   "name": "Affirm Holdings, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 413,
+   "nav_price": null,
+   "address": "0xb200000000000000000000896d4cF2f1866d9bCe"
+  },
+  {
+   "symbol": "METAc",
+   "name": "Meta Platforms Inc.",
+   "decimals": 8,
+   "multiplier": 1.0003137922895982,
+   "total_supply": 9205.45474404,
+   "nav_price": 628.8172561,
+   "address": "0xb2000000000000000000008bC8786B856E61707C"
+  },
+  {
+   "symbol": "NVOc",
+   "name": "Novo Nordisk A/S",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 818,
+   "nav_price": null,
+   "address": "0xb2000000000000000000008D5328e9208773dC58"
+  },
+  {
+   "symbol": "PMc",
+   "name": "Philip Morris International Inc.",
+   "decimals": 8,
+   "multiplier": 1.558821201905387,
+   "total_supply": 0.2513925,
+   "nav_price": null,
+   "address": "0xB2000000000000000000008FC2A8C23cf5937b66"
+  },
+  {
+   "symbol": "WDCc",
+   "name": "Western Digital Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 500.02604587,
+   "nav_price": null,
+   "address": "0xb2000000000000000000008fde21a1F5c69FeC0b"
+  },
+  {
+   "symbol": "Uc",
+   "name": "Unity Software Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 518,
+   "nav_price": null,
+   "address": "0xB200000000000000000000902F48CBa1f39149F7"
+  },
+  {
+   "symbol": "JNJc",
+   "name": "Johnson & Johnson",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 92,
+   "nav_price": null,
+   "address": "0xb20000000000000000000090658e3f9b29E2f5C2"
+  },
+  {
+   "symbol": "PTONc",
+   "name": "Peloton Interactive, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 4417.83166189,
+   "nav_price": null,
+   "address": "0xB2000000000000000000009272A491812842Aa84"
+  },
+  {
+   "symbol": "INTUc",
+   "name": "Intuit Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 92,
+   "nav_price": null,
+   "address": "0xb200000000000000000000989432cD85947EE845"
+  },
+  {
+   "symbol": "LULUc",
+   "name": "lululemon athletica inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 250,
+   "nav_price": null,
+   "address": "0xB200000000000000000000989dc22D3656717734"
+  },
+  {
+   "symbol": "HPQc",
+   "name": "HP Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 803,
+   "nav_price": null,
+   "address": "0xB2000000000000000000009a3602cF5d020afA98"
+  },
+  {
+   "symbol": "PRc",
+   "name": "Permian Resources Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1170,
+   "nav_price": null,
+   "address": "0xB200000000000000000000a0390525880C1ac72B"
+  },
+  {
+   "symbol": "SONYc",
+   "name": "Sony Group Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1836,
+   "nav_price": null,
+   "address": "0xb200000000000000000000a26326a922FFA87f6C"
+  },
+  {
+   "symbol": "MARAc",
+   "name": "MARA Holdings, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 4609.99998356,
+   "nav_price": null,
+   "address": "0xB200000000000000000000a310e034E09186Fb2d"
+  },
+  {
+   "symbol": "CHWYc",
+   "name": "Chewy, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1220,
+   "nav_price": null,
+   "address": "0xb200000000000000000000A5E12a1842DfcDb118"
+  },
+  {
+   "symbol": "DUOLc",
+   "name": "Duolingo, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 170.843144,
+   "nav_price": null,
+   "address": "0xb200000000000000000000A613D12dEAfBBb1Db7"
+  },
+  {
+   "symbol": "MSFTc",
+   "name": "Microsoft Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2596.00153801,
+   "nav_price": 494.9,
+   "address": "0xB200000000000000000000Ab99cFa739E253872B"
+  },
+  {
+   "symbol": "GILDc",
+   "name": "Gilead Sciences, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 141,
+   "nav_price": null,
+   "address": "0xb200000000000000000000AcccFe56da68b19a0D"
+  },
+  {
+   "symbol": "FSLRc",
+   "name": "First Solar, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 169,
+   "nav_price": null,
+   "address": "0xb200000000000000000000b096f2f6021Ac39617"
+  },
+  {
+   "symbol": "ASTSc",
+   "name": "AST SpaceMobile, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1003.16528914,
+   "nav_price": null,
+   "address": "0xB200000000000000000000B1a29cF17A1819288a"
+  },
+  {
+   "symbol": "VRTc",
+   "name": "Vertiv Holdings Co",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 151.62171831,
+   "nav_price": null,
+   "address": "0xB200000000000000000000b2E8dBA585B1ffB158"
+  },
+  {
+   "symbol": "VRTXc",
+   "name": "Vertex Pharmaceuticals Incorporated",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 44.3,
+   "nav_price": null,
+   "address": "0xb200000000000000000000B92922f6d0c592a456"
+  },
+  {
+   "symbol": "GAPc",
+   "name": "The Gap, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1080,
+   "nav_price": null,
+   "address": "0xb200000000000000000000bBA79A25EdfD4B66c0"
+  },
+  {
+   "symbol": "RIOTc",
+   "name": "Riot Platforms, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1500,
+   "nav_price": null,
+   "address": "0xb200000000000000000000bd0C7627b663c581A6"
+  },
+  {
+   "symbol": "DASHc",
+   "name": "DoorDash, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 150,
+   "nav_price": null,
+   "address": "0xb200000000000000000000bf391678bf2e38CedB"
+  },
+  {
+   "symbol": "AAPLc",
+   "name": "Apple Inc.",
+   "decimals": 8,
+   "multiplier": 1.0005003893019802,
+   "total_supply": 5829.25812133,
+   "nav_price": 358.32871417,
+   "address": "0xb200000000000000000000C2e324d24d7eEcd1fb"
+  },
+  {
+   "symbol": "ADIc",
+   "name": "Analog Devices, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 75.0999081,
+   "nav_price": null,
+   "address": "0xB200000000000000000000c33e458d1f892A7917"
+  },
+  {
+   "symbol": "UNHc",
+   "name": "UnitedHealth Group Incorporated",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 70.02456844,
+   "nav_price": null,
+   "address": "0xb200000000000000000000c367d37d07150182A2"
+  },
+  {
+   "symbol": "BUDc",
+   "name": "Anheuser-Busch InBev SA/NV",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 418,
+   "nav_price": null,
+   "address": "0xB200000000000000000000c36ce081Dd09e86cA2"
+  },
+  {
+   "symbol": "NVAXc",
+   "name": "Novavax Inc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3202.26930751,
+   "nav_price": null,
+   "address": "0xB200000000000000000000C597c476FCf9Aed3a8"
+  },
+  {
+   "symbol": "PDDc",
+   "name": "PDD Holdings Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 400,
+   "nav_price": null,
+   "address": "0xB200000000000000000000c8A7223510467D8563"
+  },
+  {
+   "symbol": "QUBTc",
+   "name": "Quantum Computing Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 287.21009592,
+   "nav_price": null,
+   "address": "0xb200000000000000000000CA425ab42e07C35bC3"
+  },
+  {
+   "symbol": "BILIc",
+   "name": "Bilibili Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2350,
+   "nav_price": null,
+   "address": "0xb200000000000000000000ca7C6D1438e7245eb6"
+  },
+  {
+   "symbol": "UBERc",
+   "name": "Uber Technologies, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2100,
+   "nav_price": null,
+   "address": "0xb200000000000000000000cAE20cb1446462e24c"
+  },
+  {
+   "symbol": "AMCc",
+   "name": "AMC Entertainment Holdings, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 9261.84104696,
+   "nav_price": null,
+   "address": "0xB200000000000000000000CD7e6b8042cb7c2BB5"
+  },
+  {
+   "symbol": "AAOIc",
+   "name": "Applied Optoelectronics Inc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 3118.06915254,
+   "nav_price": null,
+   "address": "0xb200000000000000000000cf36D05963A3E2205c"
+  },
+  {
+   "symbol": "BIDUc",
+   "name": "Baidu, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 405,
+   "nav_price": null,
+   "address": "0xb200000000000000000000d2b7D9aeE52F6C6BEf"
+  },
+  {
+   "symbol": "MCDc",
+   "name": "McDonald's Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 593.7696582,
+   "nav_price": null,
+   "address": "0xb200000000000000000000d2f4cf2f7DEBB244BB"
+  },
+  {
+   "symbol": "LIc",
+   "name": "Li Auto Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2852,
+   "nav_price": null,
+   "address": "0xb200000000000000000000D61eFD9F54A23ef9eB"
+  },
+  {
+   "symbol": "AMZNc",
+   "name": "Amazon.com Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 10207.50295316,
+   "nav_price": 254.454,
+   "address": "0xb200000000000000000000d9192b6B456483C2E8"
+  },
+  {
+   "symbol": "SAPc",
+   "name": "SAP SE",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 148,
+   "nav_price": null,
+   "address": "0xb200000000000000000000da6F64c306234127E0"
+  },
+  {
+   "symbol": "GTLBc",
+   "name": "GitLab Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 575,
+   "nav_price": null,
+   "address": "0xb200000000000000000000df14B76C292A32982d"
+  },
+  {
+   "symbol": "TAPc",
+   "name": "Molson Coors Beverage Company",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 610,
+   "nav_price": null,
+   "address": "0xb200000000000000000000e0B9460c97F38f412F"
+  },
+  {
+   "symbol": "MRNAc",
+   "name": "Moderna, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 638.77023382,
+   "nav_price": null,
+   "address": "0xB200000000000000000000e215e9B76ecBA02468"
+  },
+  {
+   "symbol": "ZBRAc",
+   "name": "Zebra Technologies Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 78.5,
+   "nav_price": null,
+   "address": "0xb200000000000000000000e2C4CB0F18B68Cc776"
+  },
+  {
+   "symbol": "BACc",
+   "name": "Bank of America Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 522.30188126,
+   "nav_price": null,
+   "address": "0xB200000000000000000000E3e784CDF88Df2959d"
+  },
+  {
+   "symbol": "CMGc",
+   "name": "Chipotle Mexican Grill, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 715,
+   "nav_price": null,
+   "address": "0xB200000000000000000000E4A60215E10D6D8c2b"
+  },
+  {
+   "symbol": "ANETc",
+   "name": "Arista Networks, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 150,
+   "nav_price": null,
+   "address": "0xB200000000000000000000E71D4E45D1421251cb"
+  },
+  {
+   "symbol": "WRDc",
+   "name": "WeRide Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 7504,
+   "nav_price": null,
+   "address": "0xb200000000000000000000e88EFe88D8aDE3f0dA"
+  },
+  {
+   "symbol": "RKLBc",
+   "name": "Rocket Lab Corporation",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 551.1199841,
+   "nav_price": null,
+   "address": "0xb200000000000000000000e8E50CBbb9a3861a3C"
+  },
+  {
+   "symbol": "BMNRc",
+   "name": "BitMine Immersion Technologies, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 0.52705231,
+   "nav_price": null,
+   "address": "0xB200000000000000000000eA2df44A307CaB279C"
+  },
+  {
+   "symbol": "MRVLc",
+   "name": "Marvell Technology, Inc.",
+   "decimals": 8,
+   "multiplier": 1.0000018650482796,
+   "total_supply": 1088.53398595,
+   "nav_price": null,
+   "address": "0xB200000000000000000000eC3c4c7395Cc609813"
+  },
+  {
+   "symbol": "LITEc",
+   "name": "Lumentum Holdings Inc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 241.92217355,
+   "nav_price": null,
+   "address": "0xB200000000000000000000eDA6C2c6F11E0F838f"
+  },
+  {
+   "symbol": "CRWVc",
+   "name": "CoreWeave, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2605.05644622,
+   "nav_price": null,
+   "address": "0xB200000000000000000000F111184A74720787E6"
+  },
+  {
+   "symbol": "LLYc",
+   "name": "Eli Lilly & Co",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 130.21072031,
+   "nav_price": null,
+   "address": "0xB200000000000000000000f1a0F91e34892E4718"
+  },
+  {
+   "symbol": "CAKEc",
+   "name": "Cheesecake Factory Inc",
+   "decimals": 8,
+   "multiplier": 1.001716356027849,
+   "total_supply": 2.12483479,
+   "nav_price": null,
+   "address": "0xb200000000000000000000f215E4C890CFb7176B"
+  },
+  {
+   "symbol": "HSAIc",
+   "name": "Hesai Group",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 2840,
+   "nav_price": null,
+   "address": "0xb200000000000000000000f3049F4aa834b23b64"
+  },
+  {
+   "symbol": "GEc",
+   "name": "General Electric Company",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 78.9,
+   "nav_price": null,
+   "address": "0xb200000000000000000000F5049c6a6F3a47348d"
+  },
+  {
+   "symbol": "INFYc",
+   "name": "Infosys Limited",
+   "decimals": 8,
+   "multiplier": 1.0216429909252833,
+   "total_supply": 2824,
+   "nav_price": null,
+   "address": "0xb200000000000000000000F6b0417af5F52341FC"
+  },
+  {
+   "symbol": "TTWOc",
+   "name": "Take-Two Interactive Software, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1611.52603716,
+   "nav_price": null,
+   "address": "0xB200000000000000000000f720C26062Bc3067Da"
+  },
+  {
+   "symbol": "CLSKc",
+   "name": "CleanSpark, Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 4830,
+   "nav_price": null,
+   "address": "0xB200000000000000000000fa63cFFF5c794dbB95"
+  },
+  {
+   "symbol": "AVGOc",
+   "name": "Broadcom Inc.",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1077.15050967,
+   "nav_price": null,
+   "address": "0xB200000000000000000000Fc737aeA6196aB5a4c"
+  },
+  {
+   "symbol": "BAc",
+   "name": "The Boeing Company",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 152,
+   "nav_price": null,
+   "address": "0xB200000000000000000000Fd10D35a781efB5C2F"
+  },
+  {
+   "symbol": "MUc",
+   "name": "Micron Technology Inc.",
+   "decimals": 8,
+   "multiplier": 1.0001006811764792,
+   "total_supply": 1829.68652308,
+   "nav_price": null,
+   "address": "0xb200000000000000000000Fd2f87532B90095211"
+  },
+  {
+   "symbol": "VVVc",
+   "name": "Valvoline Inc",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 641,
+   "nav_price": null,
+   "address": "0xb200000000000000000000FEC679b39992F67627"
+  },
+  {
+   "symbol": "KOc",
+   "name": "The Coca-Cola Company",
+   "decimals": 8,
+   "multiplier": 1,
+   "total_supply": 1502,
+   "nav_price": null,
+   "address": "0xb200000000000000000000ffef181DB6dC5ed6A3"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+# Glossary
+- **B20**: Base's native token standard; Coinbase tokenized stocks are B20 tokens (precompiles, no bytecode).
+- **Raw units**: the token's integer balance (8 decimals). What the vault stores and moves.
+- **UI units / shares**: raw × `uiMultiplier` / 1e18. Display only.
+- **Multiplier**: WAD factor that changes on splits and reinvested dividends.
+- **Slot**: one claimable part of a gift.
+- **Audience**: who may claim: one person, a chat, or anyone with the link secret.
+- **Claim ticket**: EIP-712 message from the compliance signer that lets one account claim one slot within 10 minutes.
+- **Verdict**: EIP-712 message that refunds a slot because the receiver is not eligible (final) or declined.
+- **Final vs retry**: final refusals refund now; retry refusals leave the slot open.
+- **Builder Code**: Base attribution code appended to calldata (ERC-8021).
+- **Passkey account**: ERC-4337 smart account controlled by a WebAuthn passkey.
+- **Denim**: Base upgrade (5 Nov 2026) with 200 ms blocks.
