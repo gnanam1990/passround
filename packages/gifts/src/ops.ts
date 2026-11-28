@@ -5,6 +5,9 @@ import { concat, decodeFunctionData, encodeFunctionData, parseEventLogs, slice, 
 import {
   DEFAULT_GAS,
   encodeAssertion,
+  feeSourceOf,
+  GasPriceAboveCapError,
+  quoteGasFees,
   encodePaymasterAndData,
   EntryPointArtifact,
   packUint128Pair,
@@ -107,7 +110,20 @@ export async function ensureSponsored(d: GiftDeps, account: Address): Promise<vo
     throw new GiftError("SUBMIT_FAILED", "could not enable gas sponsorship for the account", 502);
 }
 
-/** An unsigned, sponsored user operation with fixed gas limits. */
+/** The fee pair of a new operation: from the chain under the caps (Base), or the fixed local fees. */
+async function opFees(d: GiftDeps): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }> {
+  if (d.gas?.mode !== "CHAIN") return DEFAULT_GAS;
+  try {
+    const q = await quoteGasFees(feeSourceOf(d.publicClient), d.gas);
+    return { maxFeePerGas: q.maxFeePerGas, maxPriorityFeePerGas: q.maxPriorityFeePerGas };
+  } catch (e) {
+    if (e instanceof GasPriceAboveCapError)
+      throw new GiftError("GAS_PRICE_HIGH", "network fees are unusually high right now; please try again later", 503);
+    throw e;
+  }
+}
+
+/** An unsigned, sponsored user operation with fixed gas limits and fees quoted from the chain. */
 export async function buildUserOp(
   d: GiftDeps,
   sender: Address,
@@ -120,7 +136,7 @@ export async function buildUserOp(
     functionName: "getNonce",
     args: [sender, 0n],
   })) as bigint;
-  const fees = d.fees ?? DEFAULT_GAS;
+  const fees = d.fees ?? (await opFees(d));
   const op: PackedUserOperation = {
     sender,
     nonce,

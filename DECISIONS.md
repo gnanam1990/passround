@@ -455,3 +455,15 @@ interaction, is the gift's channel counts as that channel. Every other channel a
 (`CORPORATE_ACTION_STATUS_APPLIED`, seen on the SNDKc split on 28 Nov 2026). `fetchCorporateAction` maps the prefixed
 and the short forms of ANNOUNCED and APPLIED to the short form, which is what the keeper stores. Every other value,
 including `CORPORATE_ACTION_STATUS_UNSPECIFIED`, is still refused.
+
+**D-76 Gift operation fees follow the chain.** Gift user operations no longer use the fixed local fees (2 gwei max,
+1 gwei priority), which on Base meant about 170 times the real price and a 0.0099 ETH paymaster prefund per
+operation. With the server's CHAIN gas policy, `buildUserOp` quotes 2x the latest base fee plus the network priority
+fee, with the priority fee capped and the max fee clamped to the cap; when the base fee plus priority is above the cap,
+no operation is built (`GAS_PRICE_HIGH`, 503), so a spike cannot drain the deposit. The Base default caps are
+0.1 gwei max fee and 0.01 gwei priority (`GAS_MAX_FEE_PER_GAS_WEI`, `GAS_MAX_PRIORITY_FEE_PER_GAS_WEI`); at the cap
+the prefund is 0.000495 ETH per operation. The local chain keeps the fixed fees. Measured Sepolia budget for the
+M04-M06 runs (no sends, 28 Nov 2026): deploy 8.75M gas (forge dry-run on Base Sepolia, about 0.0001 ETH at
+0.011 gwei plus 0.000003 ETH L1 data fee); scripted gift run 4.18M gas (local chain); the S3 asset at most 1M gas
+(assumed). With a 0.0003 ETH paymaster deposit and 0.0003 ETH for the relayer, the total is about 0.0008 ETH, so
+the deployer is funded with 0.002 ETH.

@@ -170,8 +170,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
   const gas: GasPolicy = remote
     ? {
         mode: "CHAIN",
-        maxFeePerGasCap: int("GAS_MAX_FEE_PER_GAS_WEI", 200_000_000_000n),
-        maxPriorityFeePerGasCap: int("GAS_MAX_PRIORITY_FEE_PER_GAS_WEI", 10_000_000_000n),
+        // D-76: Base levels (base fee about 0.005 gwei); a spike above the cap stops new operations.
+        maxFeePerGasCap: int("GAS_MAX_FEE_PER_GAS_WEI", 100_000_000n),
+        maxPriorityFeePerGasCap: int("GAS_MAX_PRIORITY_FEE_PER_GAS_WEI", 10_000_000n),
       }
     : { mode: "FIXED" };
 

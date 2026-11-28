@@ -175,3 +175,13 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run packages/stocks/test/registry.test.ts` | 1, then 0 | written first and seen failing (`unknown corporate action status CORPORATE_ACTION_STATUS_APPLIED`); after the fix 8/8: `CORPORATE_ACTION_STATUS_APPLIED` and `CORPORATE_ACTION_STATUS_ANNOUNCED` map to `APPLIED` and `ANNOUNCED`; `CORPORATE_ACTION_STATUS_UNSPECIFIED`, a bare prefix, lowercase and a missing status are refused; the short forms still work |
 | `fetchCorporateAction(fetch, "4d449eba-…")` against the live API | 0 | status `APPLIED` (the SNDKc 8-for-1 split) |
 | `pnpm run ci` | 0 | Vitest 551, check:lift, forge, build |
+
+## Fix — gift operation fees follow the chain (2026-11-28, D-76)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run packages/gifts/test/fees.test.ts` | 1, then 0 | 4, written first; 3 failed on the fixed 1 gwei / 2 gwei fees. After the fix: 2x base + priority from the RPC (0.005 gwei base gives 0.011 gwei max); the priority fee capped; the max fee clamped to the cap in a spike; `GAS_PRICE_HIGH` (503) when the base fee alone is above the cap; fixed fees only on a local chain |
+| `vitest run apps/api/test/config.test.ts` | 1, then 0 | 2 new, written first and failing: Base default caps 0.1 gwei / 0.01 gwei with env overrides; the gift services get the server's gas policy |
+| `forge script script/DeployBase.s.sol --rpc-url <Sepolia> --sender <deployer>` (dry-run, no broadcast, deposit 0) | 0 | 7 transactions, 8,752,885 gas, 0.0000963 ETH at 0.011 gwei; 31,710 bytes of calldata (`getL1FeeUpperBound` about 0.000003 ETH) |
+| scripted gift run on a local chain, gas summed per transaction | 0 | 4,178,067 gas: two `handleOps` (account creation + passkey) 1,977,214 and 1,939,538, refund 97,113, mint 68,442, two `setSponsored` 47,880 each |
+| `pnpm run ci` | 0 | Vitest 557, check:lift, forge, build |
