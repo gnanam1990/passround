@@ -246,6 +246,7 @@ export function buildRuntime(
     gifts.channels = channels;
   }
   const cp: ControlPlane = {
+    payments: config.payments,
     ...(gifts ? { gifts } : {}),
     pool,
     material,
@@ -332,44 +333,56 @@ export function buildRuntime(
         return (!!c && c !== "0x") || "no contract code";
       });
     };
-    await code("USDC", a.usdc);
+    if (config.payments) await code("USDC", a.usdc);
     await code("EntryPoint", a.entryPoint);
-    await code("ClaimVault", a.vault);
-    await code("RecipientBindingRegistry", a.registry);
+    if (config.payments) {
+      await code("ClaimVault", a.vault);
+      await code("RecipientBindingRegistry", a.registry);
+    }
     await code("PasskeyAccountFactory", a.factory);
     await code("SponsorPaymaster", a.paymaster);
-    // M02: the enabled asset must be a stock token: 8 decimals (02-TDD.md section 4). M03 checks every enabled asset.
-    await run(`${config.assetSymbol} reports ${STOCK_DECIMALS} decimals`, async () => {
-      const d = await read<number>(a.usdc, erc20Abi, "decimals");
-      return BigInt(d) === STOCK_DECIMALS || `decimals() = ${d}`;
-    });
-    await run("ClaimVault uses this registry and this USDC", async () => {
-      const [reg, asset] = await Promise.all([
-        read<Address>(a.vault, ClaimVaultArtifact.abi, "bindingRegistry"),
-        read<Address>(a.vault, ClaimVaultArtifact.abi, "supportedAsset"),
-      ]);
-      return (reg === a.registry && asset === a.usdc) || `vault registry ${reg}, asset ${asset}`;
-    });
-    const vaultRef = { tenantId: config.tenantId, chainId: config.chainId, vault: a.vault };
-    await run("no open vault payment is left on another vault", async () => {
-      // The workers and the reconciler watch only the configured vault (DR-0010 cut-over).
-      const open = await openPaymentsOnOtherVaults(pool, vaultRef);
-      return (
-        open.length === 0 ||
-        `${open.map((o) => `${o.n} open on ${o.vault}`).join(", ")}: settle or refund them on that vault first`
-      );
-    });
-    await run("vault channels recorded for this vault are accepted onchain", async () => {
-      const extra = await recordedVaultChannels(pool, vaultRef);
-      const refused: string[] = [];
-      for (const ch of extra) {
-        const r = await vaultAcceptsChannel(c0, a.vault, ch);
-        if (!r.ok) refused.push(`${ch} (${r.detail})`);
-      }
-      if (refused.length) return `recorded but refused onchain: ${refused.join(", ")}`;
-      deployment.vaultChannelCodes.splice(0, deployment.vaultChannelCodes.length, ...vaultChannelCodes(extra));
-      return true;
-    });
+    if (config.gifts) {
+      const giftVault = config.gifts.vault;
+      await run("gift vault has code", async () => {
+        const c = await c0.getCode({ address: giftVault });
+        return (!!c && c !== "0x") || `no contract code at ${giftVault}`;
+      });
+    }
+    if (config.payments) await paymentChecks();
+    async function paymentChecks() {
+      // M02: the enabled asset must be a stock token: 8 decimals (02-TDD.md section 4). M03 checks every enabled asset.
+      await run(`${config.assetSymbol} reports ${STOCK_DECIMALS} decimals`, async () => {
+        const d = await read<number>(a.usdc, erc20Abi, "decimals");
+        return BigInt(d) === STOCK_DECIMALS || `decimals() = ${d}`;
+      });
+      await run("ClaimVault uses this registry and this USDC", async () => {
+        const [reg, asset] = await Promise.all([
+          read<Address>(a.vault, ClaimVaultArtifact.abi, "bindingRegistry"),
+          read<Address>(a.vault, ClaimVaultArtifact.abi, "supportedAsset"),
+        ]);
+        return (reg === a.registry && asset === a.usdc) || `vault registry ${reg}, asset ${asset}`;
+      });
+      const vaultRef = { tenantId: config.tenantId, chainId: config.chainId, vault: a.vault };
+      await run("no open vault payment is left on another vault", async () => {
+        // The workers and the reconciler watch only the configured vault (DR-0010 cut-over).
+        const open = await openPaymentsOnOtherVaults(pool, vaultRef);
+        return (
+          open.length === 0 ||
+          `${open.map((o) => `${o.n} open on ${o.vault}`).join(", ")}: settle or refund them on that vault first`
+        );
+      });
+      await run("vault channels recorded for this vault are accepted onchain", async () => {
+        const extra = await recordedVaultChannels(pool, vaultRef);
+        const refused: string[] = [];
+        for (const ch of extra) {
+          const r = await vaultAcceptsChannel(c0, a.vault, ch);
+          if (!r.ok) refused.push(`${ch} (${r.detail})`);
+        }
+        if (refused.length) return `recorded but refused onchain: ${refused.join(", ")}`;
+        deployment.vaultChannelCodes.splice(0, deployment.vaultChannelCodes.length, ...vaultChannelCodes(extra));
+        return true;
+      });
+    }
     await run("factory uses this EntryPoint", async () => {
       const ep = await read<Address>(a.factory, PasskeyAccountFactoryArtifact.abi, "entryPoint");
       return ep === a.entryPoint || `factory EntryPoint ${ep}`;
@@ -389,17 +402,21 @@ export function buildRuntime(
       const row = r.rows[0];
       if (!row) return "tenant not provisioned";
       if (row.status !== "ACTIVE") return `tenant is ${row.status}`;
+      if (!config.payments) return true; // D-77: no binding registry on a gifts-only server
       const onchain = await read<string>(a.registry, RecipientBindingRegistryArtifact.abi, "tenantCommitment");
       return onchain === bufToHex(row.tenant_commitment) || "registry tenant commitment differs from this tenant";
     });
-    await run("registry binding signer is this deployment's signer", async () => {
-      const s = await read<Address>(a.registry, RecipientBindingRegistryArtifact.abi, "bindingSigner");
-      return s === signer.address || `registry signer ${s}, configured ${signer.address}`;
-    });
-    await run("an active payment policy exists for this chain", async () => {
-      const p = await withTenantTx(pool, config.tenantId, (c) => getActivePolicy(c, config.tenantId));
-      return p.body.chainId === config.chainId.toString() || `policy is for chain ${p.body.chainId}`;
-    });
+    if (config.payments) await registryChecks();
+    async function registryChecks() {
+      await run("registry binding signer is this deployment's signer", async () => {
+        const s = await read<Address>(a.registry, RecipientBindingRegistryArtifact.abi, "bindingSigner");
+        return s === signer.address || `registry signer ${s}, configured ${signer.address}`;
+      });
+      await run("an active payment policy exists for this chain", async () => {
+        const p = await withTenantTx(pool, config.tenantId, (c) => getActivePolicy(c, config.tenantId));
+        return p.body.chainId === config.chainId.toString() || `policy is for chain ${p.body.chainId}`;
+      });
+    }
     if (config.sponsorship && a.paymaster) {
       await run("paymaster is owned by the relayer", async () => {
         const owner = await read<Address>(a.paymaster!, SponsorPaymasterArtifact.abi, "owner");
@@ -422,6 +439,13 @@ export function buildRuntime(
             : { maxFeePerGas: DEFAULT_GAS.maxFeePerGas, maxPriorityFeePerGas: DEFAULT_GAS.maxPriorityFeePerGas };
         return sponsorCapsShortfall(caps, fees) ?? true;
       });
+      if (config.gifts) {
+        const giftVault = config.gifts.vault;
+        await run("paymaster sponsors calls to the gift vault", async () => {
+          const ok = await read<boolean>(a.paymaster!, SponsorPaymasterArtifact.abi, "callTargets", [giftVault]);
+          return ok || "the gift vault is not a sponsored call target";
+        });
+      }
     }
     if (config.environment !== "local")
       await run(
@@ -456,13 +480,14 @@ export function buildRuntime(
       }
       standbyLogged = false;
       try {
-        await runWorkersOnce(cp, config.tenantId);
+        if (config.payments) await runWorkersOnce(cp, config.tenantId);
+        else await cp.gifts?.work(); // D-77
       } catch (e) {
         // Every step ran; each failure is logged on its own (AggregateError when more than one step failed).
         const all = e instanceof AggregateError ? (e.errors as unknown[]) : [e];
         for (const one of all) log("worker_tick_failed", { error: providerErrorSummary(one) });
       }
-      if (Date.now() - lastLifecycle > 24 * 3600 * 1000) {
+      if (config.payments && Date.now() - lastLifecycle > 24 * 3600 * 1000) {
         try {
           log("lifecycle_jobs", { ...(await runLifecycleJobs(cp, config.tenantId)) });
           lastLifecycle = Date.now();

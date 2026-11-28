@@ -186,3 +186,11 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | scripted gift run on a local chain, gas summed per transaction | 0 | 4,178,067 gas: two `handleOps` (account creation + passkey) 1,977,214 and 1,939,538, refund 97,113, mint 68,442, two `setSponsored` 47,880 each |
 | `cast call` / `cast estimate` of `createB20(0, keccak("passround-test-stock-v1"), (1, "Passround Test Stock", "PRTST", <deployer>, 8), [grantRole MINT, grantRole OPERATOR])` from the deployer on Base Sepolia (no send) | 0 | returns `0xb20000000000000000000095149dE59BfCB3259E` (an Asset address); 255,555 gas; selector `0x62975e6a` matches the docs; the Asset variant is active on Sepolia |
 | `pnpm run ci` | 0 | Vitest 557, check:lift, forge, build |
+
+## Fix — gifts-only server (2026-11-28, D-77)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run apps/api/test/gifts-only.test.ts` | 1, then 0 | 10 on anvil + Postgres, written first (all 9 first ones failed on `USDC_ADDRESS is required`): the config loads with only the gift settings (`payments: false`); half of the old contracts is refused; the preflight passes with no ClaimVault, registry, binding signer, payment policy or USDC check, and adds "gift vault has code" and "paymaster sponsors calls to the gift vault"; old payment routes answer 404 while health and gift stats answer 200; a Telegram update needs the webhook secret and goes only to the gift bot; start-up is refused when the gift vault or the factory has no code, the paymaster is not owned by the relayer, its gas caps are too low, or its deposit is 0 |
+| `vitest run apps/api/test/setup-tenant.test.ts` | 1, then 0 | 2, written first (module missing): the tenant and one Telegram adapter are created once and a second run returns the same adapter id; no adapter without Telegram; a bad tenant id is refused |
+| `pnpm run ci` | 0 | Vitest 569, check:lift, forge, build |

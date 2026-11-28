@@ -1,6 +1,7 @@
 // Process configuration from environment variables (names: infra/env-schema.json). Everything is
 // validated before any connection is opened; an invalid or unsafe configuration stops the process.
 // Mainnet is refused outright: the capped-mainnet gate (T-036) is not satisfied by this build.
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getAddress, type Address, type Hex } from "viem";
 import { baseNetwork, BASE_SEPOLIA, type GasPolicy } from "@passround/chain";
@@ -32,6 +33,8 @@ export interface RuntimeConfig {
   /** Base Builder Code (ERC-8021 suffix on user operations and relayer transactions), or null. */
   /** Stock gifts (M05); null when GIFT_VAULT_ADDRESS is not set. */
   gifts: GiftConfig | null;
+  /** D-77: false on a gifts-only server (no ClaimVault or binding registry): the old payment flow is off. */
+  payments: boolean;
   builderCode: string | null;
   sponsorship: boolean;
   gas: GasPolicy;
@@ -67,6 +70,8 @@ export interface RuntimeConfig {
   /** What a payment to someone without a wallet does (DR-0003). Default RESERVE. */
   unlinkedRecipientMode: "RESERVE" | "INVITE_THEN_CLAIM";
 }
+
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as Address;
 
 export class ConfigError extends Error {
   constructor(readonly problems: string[]) {
@@ -146,20 +151,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     else if (u && remote && !u.startsWith("https://")) problems.push(`${n} must be https on Base`);
   }
 
-  const usdc = addr("USDC_ADDRESS");
+  // D-77: a gifts-only server sets GIFT_VAULT_ADDRESS and none of the old payment contracts.
+  const hasClaimVault = Boolean(env.CLAIM_VAULT_ADDRESS?.trim());
+  const hasRegistry = Boolean(env.BINDING_REGISTRY_ADDRESS?.trim());
+  const giftsOnly = Boolean(env.GIFT_VAULT_ADDRESS?.trim()) && !hasClaimVault && !hasRegistry;
+  if (hasClaimVault !== hasRegistry)
+    problems.push("set both CLAIM_VAULT_ADDRESS and BINDING_REGISTRY_ADDRESS, or neither for a gifts-only server");
+  const usdc = addr("USDC_ADDRESS", !giftsOnly);
   const entryPoint = addr("ENTRYPOINT_ADDRESS");
   // TODO(M02): USDC_ADDRESS becomes the per-asset stock allowlist (ENABLED_ASSETS).
   const network = baseNetwork(chainId);
   if (remote && network && entryPoint && entryPoint !== network.entryPoint)
     problems.push(`ENTRYPOINT_ADDRESS must be the canonical EntryPoint v0.8 ${network.entryPoint}`);
-  const assetSymbol = need("ASSET_SYMBOL");
+  const assetSymbol = giftsOnly ? env.ASSET_SYMBOL?.trim() || "GIFT" : need("ASSET_SYMBOL");
   if (assetSymbol && !/^[A-Za-z0-9.]{1,16}$/.test(assetSymbol))
     problems.push("ASSET_SYMBOL must be 1-16 letters, digits or dots");
   const builderCode = env.BUILDER_CODE?.trim() || null;
   if (builderCode !== null && !/^[A-Za-z0-9_]{1,64}$/.test(builderCode))
     problems.push("BUILDER_CODE must be 1-64 letters, digits or underscores");
-  const vault = addr("CLAIM_VAULT_ADDRESS");
-  const registry = addr("BINDING_REGISTRY_ADDRESS");
+  const vault = addr("CLAIM_VAULT_ADDRESS", !giftsOnly);
+  const registry = addr("BINDING_REGISTRY_ADDRESS", !giftsOnly);
   const factory = addr("ACCOUNT_FACTORY_ADDRESS");
   const paymaster = addr("PAYMASTER_ADDRESS", false);
   const allowanceSpender = addr("ALLOWANCE_SPENDER_ADDRESS", false);
@@ -187,7 +198,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     }
   };
   const relayerKey = keyRef("RELAYER_KEY_REF");
-  const bindingSignerKey = keyRef("BINDING_SIGNER_KEY_REF");
+  // D-77: a gifts-only server has no binding registry, so its binding signer is a throwaway key that signs nothing.
+  const bindingSignerKey =
+    giftsOnly && !env.BINDING_SIGNER_KEY_REF?.trim()
+      ? (`0x${randomBytes(32).toString("hex")}` as Hex)
+      : keyRef("BINDING_SIGNER_KEY_REF");
   if (relayerKey.length === 66 && relayerKey.toLowerCase() === bindingSignerKey.toLowerCase())
     problems.push("the relayer and the binding signer must be different keys");
   const gifts = loadGiftConfig(
@@ -356,10 +371,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     rpcPrimary,
     rpcSecondary,
     addresses: {
-      usdc: usdc!,
+      // D-77: the zero address stands in for the old payment contracts on a gifts-only server; nothing reads them.
+      usdc: usdc ?? ZERO_ADDRESS,
       entryPoint: entryPoint!,
-      vault: vault!,
-      registry: registry!,
+      vault: vault ?? ZERO_ADDRESS,
+      registry: registry ?? ZERO_ADDRESS,
       factory: factory!,
       paymaster,
       allowanceSpender,
@@ -367,6 +383,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     assetSymbol,
     builderCode,
     gifts,
+    payments: !giftsOnly,
     sponsorship,
     gas,
     logChunkBlocks: int("BASE_LOG_CHUNK_BLOCKS", BASE_SEPOLIA.maxLogRangeBlocks),

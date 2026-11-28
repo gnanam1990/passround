@@ -24,6 +24,8 @@ export interface TelegramConfig {
 }
 
 export interface ControlPlane {
+  /** D-77: false on a gifts-only server; the old payment routes are not served. */
+  payments?: boolean;
   pool: pg.Pool;
   material: KeyMaterial;
   deployment: DeploymentConfig & { entryPoint: Address; paymaster?: Address };

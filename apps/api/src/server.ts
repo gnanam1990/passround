@@ -332,6 +332,15 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
       const route = await routeAdapter(cp.pool, req.params.adapterAccountId);
       if (!route || route.channel !== "TELEGRAM" || route.status !== "ACTIVE")
         return reply.code(404).send({ requestId: req.id, code: "NOT_FOUND" });
+      if (cp.payments === false) {
+        // D-77: a gifts-only server hands chat messages to the gift bot only; nothing else is acted on.
+        const giftBot = cp.gifts?.telegramBot as { handleMessage(m: unknown): Promise<boolean> } | undefined;
+        const m = req.body.message;
+        const handled = Boolean(
+          m && giftBot && cp.gifts?.deps.tenantId === route.tenantId && (await giftBot.handleMessage(m)),
+        );
+        return reply.code(200).send({ requestId: req.id, outcome: handled ? "REPLIED" : "IGNORED" });
+      }
       const adapter = new TelegramAdapter({
         journal: cp.journal,
         tenantId: route.tenantId,
@@ -363,403 +372,452 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
     },
   );
 
-  // ---------------------------------------------------------------- pages
-  // TODO(M07): link-preview cards (the lifted channels/rich.ts was left out with the other channel files).
-  const preview = (html: string, _card: "approve" | "receive" | "wallet" | "refund" | "release") => html;
-  app.get<{ Params: { intentId: string } }>("/approve/:intentId", async (req, reply) => {
-    const nonce = newNonce();
-    reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
-    return preview(approvalPage(req.params.intentId.replace(/[^0-9a-fx]/gi, ""), nonce), "approve");
-  });
-  app.get<{ Params: { invitationId: string } }>("/invite/:invitationId", async (req, reply) => {
-    const nonce = newNonce();
-    reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
-    return preview(invitationPage(req.params.invitationId.replace(/[^0-9a-f-]/gi, ""), nonce), "receive");
-  });
-  app.get("/wallet", async (_req, reply) => {
-    const nonce = newNonce();
-    reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
-    return preview(walletPage(nonce), "wallet");
-  });
-  for (const kind of ["claim", "refund", "release"] as const) {
-    app.get<{ Params: { intentId: string } }>(`/${kind}/:intentId`, async (req, reply) => {
+  // D-77: the old payment pages and API are served only when the old payment contracts are configured.
+  if (cp.payments !== false) registerPaymentRoutes();
+  function registerPaymentRoutes() {
+    // ---------------------------------------------------------------- pages
+    // TODO(M07): link-preview cards (the lifted channels/rich.ts was left out with the other channel files).
+    const preview = (html: string, _card: "approve" | "receive" | "wallet" | "refund" | "release") => html;
+    app.get<{ Params: { intentId: string } }>("/approve/:intentId", async (req, reply) => {
       const nonce = newNonce();
       reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
-      const card = kind === "claim" ? "receive" : kind;
-      return preview(actionPage(kind, req.params.intentId.replace(/[^0-9a-fx]/gi, ""), nonce), card);
+      return preview(approvalPage(req.params.intentId.replace(/[^0-9a-fx]/gi, ""), nonce), "approve");
     });
-  }
-  app.get("/assets/miniapp.js", async (_req, reply) => {
-    reply.type("text/javascript; charset=utf-8");
-    return MINIAPP_JS;
-  });
-  // DR-0058: the Telegram Mini App's small-payment signer, built by the web build (fixed name, so a short cache).
-  app.get("/assets/tg-sign.js", async (_req, reply) => {
-    const a = webAsset("tg-sign.js");
-    if (!a) return reply.code(404).type("text/plain; charset=utf-8").send("not found");
-    return reply.header("cache-control", "public, max-age=300").type("text/javascript; charset=utf-8").send(a.body);
-  });
-  // DR-0071: the QR drawer for "Approve on another phone", built by the web build (fixed name, so a short cache).
-  app.get("/assets/mini-qr.js", async (_req, reply) => {
-    const a = webAsset("mini-qr.js");
-    if (!a) return reply.code(404).type("text/plain; charset=utf-8").send("not found");
-    return reply.header("cache-control", "public, max-age=300").type("text/javascript; charset=utf-8").send(a.body);
-  });
-  // -------------------------------------------------------- browser handoff
-  app.post<{ Body: { purpose?: string; resource?: string } }>("/v1/handoff", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      // Only a session Telegram itself authenticated may mint a handoff; a handoff cannot mint another.
-      if (p.channel !== "TELEGRAM" || p.viaHandoff)
-        throw new HttpError(401, "UNAUTHENTICATED", "a Telegram Mini App session is required");
-      const purpose = req.body?.purpose as HandoffPurpose;
-      const resource = String(req.body?.resource ?? "");
-      if (!Object.hasOwn(HANDOFF_PAGES, purpose) || !validHandoffResource(purpose, resource))
-        throw new HttpError(400, "INVALID_REQUEST", "unknown handoff purpose or resource");
-      const token = handoffs.issue({
-        t: p.tenantId,
-        a: p.adapterAccountId,
-        c: "TELEGRAM",
-        u: p.platformId,
-        al: p.aliases,
-        p: purpose,
-        r: resource,
+    app.get<{ Params: { invitationId: string } }>("/invite/:invitationId", async (req, reply) => {
+      const nonce = newNonce();
+      reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
+      return preview(invitationPage(req.params.invitationId.replace(/[^0-9a-f-]/gi, ""), nonce), "receive");
+    });
+    app.get("/wallet", async (_req, reply) => {
+      const nonce = newNonce();
+      reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
+      return preview(walletPage(nonce), "wallet");
+    });
+    for (const kind of ["claim", "refund", "release"] as const) {
+      app.get<{ Params: { intentId: string } }>(`/${kind}/:intentId`, async (req, reply) => {
+        const nonce = newNonce();
+        reply.header("content-security-policy", cspFor(nonce)).type("text/html; charset=utf-8");
+        const card = kind === "claim" ? "receive" : kind;
+        return preview(actionPage(kind, req.params.intentId.replace(/[^0-9a-fx]/gi, ""), nonce), card);
       });
-      const url = `${cp.approvalOrigin}${HANDOFF_PAGES[purpose](resource)}?adapter=${p.adapterAccountId}#h=${token}`;
-      return reply.code(201).send({ requestId: req.id, url, expiresInSeconds: 600 });
-    } catch (e) {
-      return fail(reply, req.id, e);
     }
-  });
+    app.get("/assets/miniapp.js", async (_req, reply) => {
+      reply.type("text/javascript; charset=utf-8");
+      return MINIAPP_JS;
+    });
+    // DR-0058: the Telegram Mini App's small-payment signer, built by the web build (fixed name, so a short cache).
+    app.get("/assets/tg-sign.js", async (_req, reply) => {
+      const a = webAsset("tg-sign.js");
+      if (!a) return reply.code(404).type("text/plain; charset=utf-8").send("not found");
+      return reply.header("cache-control", "public, max-age=300").type("text/javascript; charset=utf-8").send(a.body);
+    });
+    // DR-0071: the QR drawer for "Approve on another phone", built by the web build (fixed name, so a short cache).
+    app.get("/assets/mini-qr.js", async (_req, reply) => {
+      const a = webAsset("mini-qr.js");
+      if (!a) return reply.code(404).type("text/plain; charset=utf-8").send("not found");
+      return reply.header("cache-control", "public, max-age=300").type("text/javascript; charset=utf-8").send(a.body);
+    });
+    // -------------------------------------------------------- browser handoff
+    app.post<{ Body: { purpose?: string; resource?: string } }>("/v1/handoff", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        // Only a session Telegram itself authenticated may mint a handoff; a handoff cannot mint another.
+        if (p.channel !== "TELEGRAM" || p.viaHandoff)
+          throw new HttpError(401, "UNAUTHENTICATED", "a Telegram Mini App session is required");
+        const purpose = req.body?.purpose as HandoffPurpose;
+        const resource = String(req.body?.resource ?? "");
+        if (!Object.hasOwn(HANDOFF_PAGES, purpose) || !validHandoffResource(purpose, resource))
+          throw new HttpError(400, "INVALID_REQUEST", "unknown handoff purpose or resource");
+        const token = handoffs.issue({
+          t: p.tenantId,
+          a: p.adapterAccountId,
+          c: "TELEGRAM",
+          u: p.platformId,
+          al: p.aliases,
+          p: purpose,
+          r: resource,
+        });
+        const url = `${cp.approvalOrigin}${HANDOFF_PAGES[purpose](resource)}?adapter=${p.adapterAccountId}#h=${token}`;
+        return reply.code(201).send({ requestId: req.id, url, expiresInSeconds: 600 });
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
 
-  // ---------------------------------------------------------------- wallet
-  function senderAliasOf(p: ChannelPrincipal): string {
-    return `${ALIAS_PREFIX[p.channel]}:id:${p.platformId}`;
-  }
-  function walletDeps() {
-    if (!cp.wallet) throw new HttpError(503, "UNSUPPORTED_CHANNEL_ACTION", "wallet setup is not configured");
-    return cp.wallet;
-  }
-  app.get("/v1/wallet", async (req, reply) => {
-    try {
-      const p = await channelPrincipal(req);
-      const w = walletDeps();
-      const view = await walletOf(cp.pool, cp.material, p.tenantId, senderAliasOf(p));
-      const balance = view ? await w.reader.usdcBalance(view.account) : 0n;
-      // DR-0012: the username and the chats linked to this wallet; "thisChat" marks the one asking.
-      const mine = view
-        ? await withTenantTx(cp.pool, p.tenantId, async (c) => {
-            const m = await resolveAlias(c, new TenantKeys(cp.material, p.tenantId), senderAliasOf(p));
-            // DR-0022: a chat from before DR-0012 is listed once it opens its own wallet page.
-            if (m?.status === "ACTIVE" && m.wallet && getAddress(m.wallet) === getAddress(view.account))
-              await ensureWalletIdentity(c, p.tenantId, m.mappingId, view.account, p.channel);
-            return m;
-          })
-        : null;
-      const profile = view ? await walletProfile(cp.pool, p.tenantId, view.account) : null;
-      return json({
-        requestId: req.id,
-        account: view?.account ?? null,
-        // DR-0019: the page names the chat app it acts for, so a forwarded page shows the wrong app.
-        channel: p.channel,
-        chatAccount: chatAccountLabel(p),
-        credentialIds: view?.credentialIds ?? [],
-        username: profile?.username ? displayUsername(profile.username) : null,
-        identities: (profile?.identities ?? []).map((x) => ({
-          linkId: x.linkId,
-          channel: x.channel,
-          linkedVia: x.linkedVia,
-          linkedAt: x.linkedAt,
-          thisChat: x.mappingId === mine?.mappingId,
-        })),
-        // DR-0041: the host this wallet's passkey belongs to (the page reopens there when it differs).
-        rpId: view?.rpId || w.rp.rpId,
-        usdcBalanceMinor: balance,
-        network: w.network,
-        faucetHint: view ? (w.faucetHint ?? null) : null,
-        backTo: backToChat(p),
-      });
-    } catch (e) {
-      return fail(reply, req.id, e);
+    // ---------------------------------------------------------------- wallet
+    function senderAliasOf(p: ChannelPrincipal): string {
+      return `${ALIAS_PREFIX[p.channel]}:id:${p.platformId}`;
     }
-  });
-  app.post("/v1/wallet/challenge", async (req, reply) => {
-    try {
-      const p = await channelPrincipal(req);
-      const w = walletDeps();
-      const ch = walletChallenge(cp.material, p.tenantId, `${p.channel}:${p.platformId}`);
-      const handle = p.aliases.find((a) => a.startsWith("tg:@"));
-      return {
-        requestId: req.id,
-        ...ch,
-        rpId: w.rp.rpId,
-        userName: handle ? `Passround ${handle.slice(3)}` : "Passround wallet",
-      };
-    } catch (e) {
-      return fail(reply, req.id, e);
+    function walletDeps() {
+      if (!cp.wallet) throw new HttpError(503, "UNSUPPORTED_CHANNEL_ACTION", "wallet setup is not configured");
+      return cp.wallet;
     }
-  });
-  app.post<{ Body: { token?: string; registration?: Record<string, unknown> } }>("/v1/wallet", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const w = walletDeps();
-      if (!req.body?.token || !req.body.registration)
-        throw new HttpError(400, "INVALID_REQUEST", "token and registration required");
-      if (!walletSetupPerChat.take(`${p.tenantId}|${p.channel}:${p.platformId}`) || !walletSetupAll.take("all"))
-        throw new HttpError(429, "RATE_LIMITED", "Too many wallet setups. Try again later.");
-      const view = await registerWallet(w, p.tenantId, {
-        senderAlias: senderAliasOf(p),
-        platformKey: `${p.channel}:${p.platformId}`,
-        token: req.body.token,
-        registration: req.body.registration as never,
-      });
-      return reply.code(201).send(json({ requestId: req.id, ...view }));
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  // -------------------------------------------------------------- DR-0012: one wallet, one username
-  const proofOf = (b: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] } | undefined) => {
-    if (!b?.token || !b.credentialId || !b.assertion)
-      throw new HttpError(400, "INVALID_REQUEST", "token, credentialId and assertion required");
-    return { token: b.token, credentialId: b.credentialId, assertion: b.assertion } satisfies PasskeyProof;
-  };
-  // DR-0019: a chat that already uses the wallet issues a one-time code; the new chat links with it.
-  app.post("/v1/wallet/link-code", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const r = await issueLinkCode(walletDeps(), p.tenantId, { senderAlias: senderAliasOf(p) });
-      return reply.code(201).send(json({ requestId: req.id, ...r }));
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-  app.post<{
-    Body: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"]; linkCode?: string };
-  }>("/v1/wallet/link", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const r = await linkWallet(walletDeps(), p.tenantId, {
-        senderAlias: senderAliasOf(p),
-        platformKey: `${p.channel}:${p.platformId}`,
-        proof: proofOf(req.body),
-        linkCode: req.body?.linkCode,
-      });
-      return reply.code(201).send(json({ requestId: req.id, account: r.account }));
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-  // DR-0022: which passkey to ask for, given a link code (rate-limited per chat).
-  const codeChecks = new TokenBucket(10, 10 / 600);
-  app.post<{ Body: { linkCode?: string } }>("/v1/wallet/link-code/check", async (req, reply) => {
-    try {
-      const p = await channelPrincipal(req);
-      if (!codeChecks.take(`${p.tenantId}|${p.channel}:${p.platformId}`))
-        throw new HttpError(429, "RATE_LIMITED", "Too many tries. Wait a few minutes.");
-      const r = await linkCodeCredentials(walletDeps(), p.tenantId, req.body?.linkCode);
-      return reply.send(json({ requestId: req.id, ...r }));
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-  // DR-0022: a chat with its own wallet moves onto the owner's main wallet (both passkeys and a link code).
-  app.post<{
-    Body: {
-      linkCode?: string;
-      from?: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
-      to?: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
-    };
-  }>("/v1/wallet/move", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const r = await moveWallet(walletDeps(), p.tenantId, {
-        senderAlias: senderAliasOf(p),
-        platformKey: `${p.channel}:${p.platformId}`,
-        fromProof: proofOf(req.body?.from),
-        proof: proofOf(req.body?.to),
-        linkCode: req.body?.linkCode,
-      });
-      return reply.code(201).send(json({ requestId: req.id, account: r.account, from: r.from }));
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-  app.post<{
-    Body: { linkId?: string; token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
-  }>("/v1/wallet/unlink", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const r = await unlinkIdentity(walletDeps(), p.tenantId, {
-        platformKey: `${p.channel}:${p.platformId}`,
-        proof: proofOf(req.body),
-        linkId: String(req.body?.linkId ?? ""),
-      });
-      return json({ requestId: req.id, remaining: r.remaining });
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-  app.post<{
-    Body: { username?: string; token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
-  }>("/v1/username", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const r = await claimUsername(walletDeps(), p.tenantId, {
-        senderAlias: senderAliasOf(p),
-        platformKey: `${p.channel}:${p.platformId}`,
-        proof: proofOf(req.body),
-        handle: String(req.body?.username ?? ""),
-      });
-      return reply.code(201).send(json({ requestId: req.id, username: r.display, account: r.account }));
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  // -------------------------------------------------------------- intents
-  app.get<{ Params: { intentId: string } }>("/v1/intents/:intentId", async (req, reply) => {
-    try {
-      const p = await channelPrincipal(req);
-      const i = await participantIntent(p, req.params.intentId);
-      const action = await withTenantTx(cp.pool, p.tenantId, (c) =>
-        c.query(
-          "SELECT action_type, state FROM economic_actions WHERE tenant_id = $1 AND intent_id = $2 AND state IN ('AUTHORIZED','SUBMITTING','SUBMITTED','UNKNOWN')",
-          [p.tenantId, hexToBuf(i.intentId)],
-        ),
-      );
-      return {
-        requestId: req.id,
-        intentId: i.intentId,
-        operationDigest: i.operationDigest,
-        mode: i.mode,
-        state: i.state,
-        amountMinor: i.terms.amount.toString(),
-        asset: "USDC",
-        expiresAt: new Date(Number(i.terms.expiresAt) * 1000).toISOString(),
-        settlementTxHash: i.settlementTxHash,
-        evidenceLevel: ["CONFIRMED", "CLAIMABLE", "CLAIMED", "REFUNDED", "CANCELLED", "REVERTED"].includes(i.state)
-          ? "CHAIN_RECEIPT_AND_EVENTS_RECONCILED"
-          : "NOT_SETTLED",
-        activeAction: action.rows[0] ? { type: action.rows[0].action_type, state: action.rows[0].state } : null,
-        resourceVersion: i.rowVersion,
-        backTo: backToChat(p),
-      };
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  app.get<{ Params: { intentId: string } }>("/v1/intents/:intentId/approval", async (req, reply) => {
-    try {
-      const p = await channelPrincipal(req);
-      const i = await senderIntent(p, req.params.intentId);
-      const prep = await prepareApproval(cp.approval, p.tenantId, i.intentId);
-      const creds = await withTenantTx(cp.pool, p.tenantId, (c) =>
-        c.query<{ credential_id: string; rp_id: string }>(
-          "SELECT credential_id, rp_id FROM passkey_credentials WHERE tenant_id = $1 AND smart_account = $2 AND role = 'PARTICIPANT'",
-          [p.tenantId, hexToBuf(i.terms.sender)],
-        ),
-      );
-      // DR-0012: when the recipient wallet has an Passround username, show it (claimed with that wallet's passkey).
-      const recipientHandle =
-        BigInt(i.terms.recipient) === 0n
-          ? null
-          : await withTenantTx(cp.pool, p.tenantId, (c) => usernameOfWallet(c, p.tenantId, i.terms.recipient));
-      return json({
-        requestId: req.id,
-        ...prep,
-        rpId: creds.rows[0]?.rp_id || cp.approval.rp.rpId,
-        credentialIds: creds.rows.map((r) => r.credential_id),
-        recipientUsername: recipientHandle ? displayUsername(recipientHandle) : null,
-        allowance: null,
-        backTo: backToChat(p),
-        evidenceLevel: "NOT_SETTLED",
-      });
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  app.post<{
-    Params: { intentId: string };
-    Body: {
-      resourceVersion: number;
-      unsignedUserOperation: Record<string, string>;
-      assertion: { authenticatorData: string; clientDataJSON: string; signature: string };
-    };
-  }>("/v1/intents/:intentId/approval", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const i = await senderIntent(p, req.params.intentId);
-      const u = req.body?.unsignedUserOperation;
-      if (!u || !req.body.assertion) throw new HttpError(400, "INVALID_REQUEST", "envelope and assertion required");
-      const op: PackedUserOperation = {
-        sender: u.sender as Hex,
-        nonce: BigInt(u.nonce!),
-        initCode: u.initCode as Hex,
-        callData: u.callData as Hex,
-        accountGasLimits: u.accountGasLimits as Hex,
-        preVerificationGas: BigInt(u.preVerificationGas!),
-        gasFees: u.gasFees as Hex,
-        paymasterAndData: u.paymasterAndData as Hex,
-        signature: encodeAssertion(assertionFromBrowser(req.body.assertion)),
-      };
-      const res = await submitApproval(cp.approval, p.tenantId, i.intentId, {
-        signedUserOperation: op,
-        expectedResourceVersion: Number(req.body.resourceVersion),
-      });
-      return json({
-        requestId: req.id,
-        state: res.intent.state,
-        userOpHash: res.userOpHash,
-        resourceVersion: res.intent.rowVersion,
-        idempotent: res.idempotent,
-      });
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  app.post<{ Params: { intentId: string } }>("/v1/intents/:intentId/submit", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const i = await senderIntent(p, req.params.intentId);
-      const r = await submitIntent(cp.submitter, p.tenantId, i.intentId);
-      return reply
-        .code(202)
-        .send({ requestId: req.id, state: r.intent.state, outcome: r.kind, evidenceLevel: "NOT_SETTLED" });
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  // ---------------------------------------------------------- invitations
-  app.post<{ Params: { invitationId: string }; Body: { token: string; wallet: Hex } }>(
-    "/v1/recipient-invitations/:invitationId/prepare",
-    async (req, reply) => {
+    app.get("/v1/wallet", async (req, reply) => {
       try {
         const p = await channelPrincipal(req);
+        const w = walletDeps();
+        const view = await walletOf(cp.pool, cp.material, p.tenantId, senderAliasOf(p));
+        const balance = view ? await w.reader.usdcBalance(view.account) : 0n;
+        // DR-0012: the username and the chats linked to this wallet; "thisChat" marks the one asking.
+        const mine = view
+          ? await withTenantTx(cp.pool, p.tenantId, async (c) => {
+              const m = await resolveAlias(c, new TenantKeys(cp.material, p.tenantId), senderAliasOf(p));
+              // DR-0022: a chat from before DR-0012 is listed once it opens its own wallet page.
+              if (m?.status === "ACTIVE" && m.wallet && getAddress(m.wallet) === getAddress(view.account))
+                await ensureWalletIdentity(c, p.tenantId, m.mappingId, view.account, p.channel);
+              return m;
+            })
+          : null;
+        const profile = view ? await walletProfile(cp.pool, p.tenantId, view.account) : null;
+        return json({
+          requestId: req.id,
+          account: view?.account ?? null,
+          // DR-0019: the page names the chat app it acts for, so a forwarded page shows the wrong app.
+          channel: p.channel,
+          chatAccount: chatAccountLabel(p),
+          credentialIds: view?.credentialIds ?? [],
+          username: profile?.username ? displayUsername(profile.username) : null,
+          identities: (profile?.identities ?? []).map((x) => ({
+            linkId: x.linkId,
+            channel: x.channel,
+            linkedVia: x.linkedVia,
+            linkedAt: x.linkedAt,
+            thisChat: x.mappingId === mine?.mappingId,
+          })),
+          // DR-0041: the host this wallet's passkey belongs to (the page reopens there when it differs).
+          rpId: view?.rpId || w.rp.rpId,
+          usdcBalanceMinor: balance,
+          network: w.network,
+          faucetHint: view ? (w.faucetHint ?? null) : null,
+          backTo: backToChat(p),
+        });
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    app.post("/v1/wallet/challenge", async (req, reply) => {
+      try {
+        const p = await channelPrincipal(req);
+        const w = walletDeps();
+        const ch = walletChallenge(cp.material, p.tenantId, `${p.channel}:${p.platformId}`);
+        const handle = p.aliases.find((a) => a.startsWith("tg:@"));
+        return {
+          requestId: req.id,
+          ...ch,
+          rpId: w.rp.rpId,
+          userName: handle ? `Passround ${handle.slice(3)}` : "Passround wallet",
+        };
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    app.post<{ Body: { token?: string; registration?: Record<string, unknown> } }>("/v1/wallet", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const w = walletDeps();
+        if (!req.body?.token || !req.body.registration)
+          throw new HttpError(400, "INVALID_REQUEST", "token and registration required");
+        if (!walletSetupPerChat.take(`${p.tenantId}|${p.channel}:${p.platformId}`) || !walletSetupAll.take("all"))
+          throw new HttpError(429, "RATE_LIMITED", "Too many wallet setups. Try again later.");
+        const view = await registerWallet(w, p.tenantId, {
+          senderAlias: senderAliasOf(p),
+          platformKey: `${p.channel}:${p.platformId}`,
+          token: req.body.token,
+          registration: req.body.registration as never,
+        });
+        return reply.code(201).send(json({ requestId: req.id, ...view }));
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+
+    // -------------------------------------------------------------- DR-0012: one wallet, one username
+    const proofOf = (
+      b: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] } | undefined,
+    ) => {
+      if (!b?.token || !b.credentialId || !b.assertion)
+        throw new HttpError(400, "INVALID_REQUEST", "token, credentialId and assertion required");
+      return { token: b.token, credentialId: b.credentialId, assertion: b.assertion } satisfies PasskeyProof;
+    };
+    // DR-0019: a chat that already uses the wallet issues a one-time code; the new chat links with it.
+    app.post("/v1/wallet/link-code", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const r = await issueLinkCode(walletDeps(), p.tenantId, { senderAlias: senderAliasOf(p) });
+        return reply.code(201).send(json({ requestId: req.id, ...r }));
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    app.post<{
+      Body: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"]; linkCode?: string };
+    }>("/v1/wallet/link", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const r = await linkWallet(walletDeps(), p.tenantId, {
+          senderAlias: senderAliasOf(p),
+          platformKey: `${p.channel}:${p.platformId}`,
+          proof: proofOf(req.body),
+          linkCode: req.body?.linkCode,
+        });
+        return reply.code(201).send(json({ requestId: req.id, account: r.account }));
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    // DR-0022: which passkey to ask for, given a link code (rate-limited per chat).
+    const codeChecks = new TokenBucket(10, 10 / 600);
+    app.post<{ Body: { linkCode?: string } }>("/v1/wallet/link-code/check", async (req, reply) => {
+      try {
+        const p = await channelPrincipal(req);
+        if (!codeChecks.take(`${p.tenantId}|${p.channel}:${p.platformId}`))
+          throw new HttpError(429, "RATE_LIMITED", "Too many tries. Wait a few minutes.");
+        const r = await linkCodeCredentials(walletDeps(), p.tenantId, req.body?.linkCode);
+        return reply.send(json({ requestId: req.id, ...r }));
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    // DR-0022: a chat with its own wallet moves onto the owner's main wallet (both passkeys and a link code).
+    app.post<{
+      Body: {
+        linkCode?: string;
+        from?: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
+        to?: { token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
+      };
+    }>("/v1/wallet/move", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const r = await moveWallet(walletDeps(), p.tenantId, {
+          senderAlias: senderAliasOf(p),
+          platformKey: `${p.channel}:${p.platformId}`,
+          fromProof: proofOf(req.body?.from),
+          proof: proofOf(req.body?.to),
+          linkCode: req.body?.linkCode,
+        });
+        return reply.code(201).send(json({ requestId: req.id, account: r.account, from: r.from }));
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    app.post<{
+      Body: { linkId?: string; token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
+    }>("/v1/wallet/unlink", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const r = await unlinkIdentity(walletDeps(), p.tenantId, {
+          platformKey: `${p.channel}:${p.platformId}`,
+          proof: proofOf(req.body),
+          linkId: String(req.body?.linkId ?? ""),
+        });
+        return json({ requestId: req.id, remaining: r.remaining });
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+    app.post<{
+      Body: { username?: string; token?: string; credentialId?: string; assertion?: PasskeyProof["assertion"] };
+    }>("/v1/username", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const r = await claimUsername(walletDeps(), p.tenantId, {
+          senderAlias: senderAliasOf(p),
+          platformKey: `${p.channel}:${p.platformId}`,
+          proof: proofOf(req.body),
+          handle: String(req.body?.username ?? ""),
+        });
+        return reply.code(201).send(json({ requestId: req.id, username: r.display, account: r.account }));
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+
+    // -------------------------------------------------------------- intents
+    app.get<{ Params: { intentId: string } }>("/v1/intents/:intentId", async (req, reply) => {
+      try {
+        const p = await channelPrincipal(req);
+        const i = await participantIntent(p, req.params.intentId);
+        const action = await withTenantTx(cp.pool, p.tenantId, (c) =>
+          c.query(
+            "SELECT action_type, state FROM economic_actions WHERE tenant_id = $1 AND intent_id = $2 AND state IN ('AUTHORIZED','SUBMITTING','SUBMITTED','UNKNOWN')",
+            [p.tenantId, hexToBuf(i.intentId)],
+          ),
+        );
+        return {
+          requestId: req.id,
+          intentId: i.intentId,
+          operationDigest: i.operationDigest,
+          mode: i.mode,
+          state: i.state,
+          amountMinor: i.terms.amount.toString(),
+          asset: "USDC",
+          expiresAt: new Date(Number(i.terms.expiresAt) * 1000).toISOString(),
+          settlementTxHash: i.settlementTxHash,
+          evidenceLevel: ["CONFIRMED", "CLAIMABLE", "CLAIMED", "REFUNDED", "CANCELLED", "REVERTED"].includes(i.state)
+            ? "CHAIN_RECEIPT_AND_EVENTS_RECONCILED"
+            : "NOT_SETTLED",
+          activeAction: action.rows[0] ? { type: action.rows[0].action_type, state: action.rows[0].state } : null,
+          resourceVersion: i.rowVersion,
+          backTo: backToChat(p),
+        };
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+
+    app.get<{ Params: { intentId: string } }>("/v1/intents/:intentId/approval", async (req, reply) => {
+      try {
+        const p = await channelPrincipal(req);
+        const i = await senderIntent(p, req.params.intentId);
+        const prep = await prepareApproval(cp.approval, p.tenantId, i.intentId);
+        const creds = await withTenantTx(cp.pool, p.tenantId, (c) =>
+          c.query<{ credential_id: string; rp_id: string }>(
+            "SELECT credential_id, rp_id FROM passkey_credentials WHERE tenant_id = $1 AND smart_account = $2 AND role = 'PARTICIPANT'",
+            [p.tenantId, hexToBuf(i.terms.sender)],
+          ),
+        );
+        // DR-0012: when the recipient wallet has an Passround username, show it (claimed with that wallet's passkey).
+        const recipientHandle =
+          BigInt(i.terms.recipient) === 0n
+            ? null
+            : await withTenantTx(cp.pool, p.tenantId, (c) => usernameOfWallet(c, p.tenantId, i.terms.recipient));
+        return json({
+          requestId: req.id,
+          ...prep,
+          rpId: creds.rows[0]?.rp_id || cp.approval.rp.rpId,
+          credentialIds: creds.rows.map((r) => r.credential_id),
+          recipientUsername: recipientHandle ? displayUsername(recipientHandle) : null,
+          allowance: null,
+          backTo: backToChat(p),
+          evidenceLevel: "NOT_SETTLED",
+        });
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+
+    app.post<{
+      Params: { intentId: string };
+      Body: {
+        resourceVersion: number;
+        unsignedUserOperation: Record<string, string>;
+        assertion: { authenticatorData: string; clientDataJSON: string; signature: string };
+      };
+    }>("/v1/intents/:intentId/approval", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const i = await senderIntent(p, req.params.intentId);
+        const u = req.body?.unsignedUserOperation;
+        if (!u || !req.body.assertion) throw new HttpError(400, "INVALID_REQUEST", "envelope and assertion required");
+        const op: PackedUserOperation = {
+          sender: u.sender as Hex,
+          nonce: BigInt(u.nonce!),
+          initCode: u.initCode as Hex,
+          callData: u.callData as Hex,
+          accountGasLimits: u.accountGasLimits as Hex,
+          preVerificationGas: BigInt(u.preVerificationGas!),
+          gasFees: u.gasFees as Hex,
+          paymasterAndData: u.paymasterAndData as Hex,
+          signature: encodeAssertion(assertionFromBrowser(req.body.assertion)),
+        };
+        const res = await submitApproval(cp.approval, p.tenantId, i.intentId, {
+          signedUserOperation: op,
+          expectedResourceVersion: Number(req.body.resourceVersion),
+        });
+        return json({
+          requestId: req.id,
+          state: res.intent.state,
+          userOpHash: res.userOpHash,
+          resourceVersion: res.intent.rowVersion,
+          idempotent: res.idempotent,
+        });
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+
+    app.post<{ Params: { intentId: string } }>("/v1/intents/:intentId/submit", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const i = await senderIntent(p, req.params.intentId);
+        const r = await submitIntent(cp.submitter, p.tenantId, i.intentId);
+        return reply
+          .code(202)
+          .send({ requestId: req.id, state: r.intent.state, outcome: r.kind, evidenceLevel: "NOT_SETTLED" });
+      } catch (e) {
+        return fail(reply, req.id, e);
+      }
+    });
+
+    // ---------------------------------------------------------- invitations
+    app.post<{ Params: { invitationId: string }; Body: { token: string; wallet: Hex } }>(
+      "/v1/recipient-invitations/:invitationId/prepare",
+      async (req, reply) => {
+        try {
+          const p = await channelPrincipal(req);
+          let lastErr: unknown = new HttpError(404, "NOT_FOUND", "not found");
+          for (const alias of p.aliases) {
+            try {
+              const prep = await prepareAcceptance(cp.binding, p.tenantId, req.params.invitationId, {
+                token: req.body.token,
+                authenticatedAlias: alias,
+                authenticatedPlatformKey: `${p.channel}:${p.platformId}`,
+                wallet: req.body.wallet,
+              });
+              return json({ requestId: req.id, ...prep });
+            } catch (e) {
+              lastErr = e;
+            }
+          }
+          throw lastErr;
+        } catch (e) {
+          return fail(reply, req.id, e);
+        }
+      },
+    );
+
+    app.post<{
+      Params: { invitationId: string };
+      Body: {
+        token: string;
+        wallet: Hex;
+        /** Passkey wallets: a WebAuthn assertion over the update digest. */
+        assertion?: { authenticatorData: string; clientDataJSON: string; signature: string };
+        /** External wallets (DR-0006): the EIP-712 signature of the update by `wallet` itself. */
+        signature?: Hex;
+      };
+    }>("/v1/recipient-invitations/:invitationId/accept", async (req, reply) => {
+      try {
+        requireIdempotencyKey(req);
+        const p = await channelPrincipal(req);
+        const raw = req.body?.signature;
+        if (raw !== undefined && !/^0x[0-9a-fA-F]{130}$/.test(raw))
+          throw new HttpError(400, "INVALID_REQUEST", "signature must be a 65-byte hex signature");
+        if (raw === undefined && !req.body?.assertion)
+          throw new HttpError(400, "INVALID_REQUEST", "assertion or signature required");
+        const sig = raw ?? encodeAssertion(assertionFromBrowser(req.body.assertion!));
         let lastErr: unknown = new HttpError(404, "NOT_FOUND", "not found");
         for (const alias of p.aliases) {
           try {
-            const prep = await prepareAcceptance(cp.binding, p.tenantId, req.params.invitationId, {
+            const r = await acceptInvitation(cp.binding, p.tenantId, req.params.invitationId, {
               token: req.body.token,
               authenticatedAlias: alias,
               authenticatedPlatformKey: `${p.channel}:${p.platformId}`,
               wallet: req.body.wallet,
+              recipientSignature: sig,
             });
-            return json({ requestId: req.id, ...prep });
+            return reply
+              .code(202)
+              .send(json({ requestId: req.id, bindingUpdateId: r.updateId, state: r.state, duplicate: r.duplicate }));
           } catch (e) {
             lastErr = e;
           }
@@ -768,89 +826,47 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
       } catch (e) {
         return fail(reply, req.id, e);
       }
-    },
-  );
+    });
 
-  app.post<{
-    Params: { invitationId: string };
-    Body: {
-      token: string;
-      wallet: Hex;
-      /** Passkey wallets: a WebAuthn assertion over the update digest. */
-      assertion?: { authenticatorData: string; clientDataJSON: string; signature: string };
-      /** External wallets (DR-0006): the EIP-712 signature of the update by `wallet` itself. */
-      signature?: Hex;
-    };
-  }>("/v1/recipient-invitations/:invitationId/accept", async (req, reply) => {
-    try {
-      requireIdempotencyKey(req);
-      const p = await channelPrincipal(req);
-      const raw = req.body?.signature;
-      if (raw !== undefined && !/^0x[0-9a-fA-F]{130}$/.test(raw))
-        throw new HttpError(400, "INVALID_REQUEST", "signature must be a 65-byte hex signature");
-      if (raw === undefined && !req.body?.assertion)
-        throw new HttpError(400, "INVALID_REQUEST", "assertion or signature required");
-      const sig = raw ?? encodeAssertion(assertionFromBrowser(req.body.assertion!));
-      let lastErr: unknown = new HttpError(404, "NOT_FOUND", "not found");
-      for (const alias of p.aliases) {
-        try {
-          const r = await acceptInvitation(cp.binding, p.tenantId, req.params.invitationId, {
-            token: req.body.token,
-            authenticatedAlias: alias,
-            authenticatedPlatformKey: `${p.channel}:${p.platformId}`,
-            wallet: req.body.wallet,
-            recipientSignature: sig,
-          });
-          return reply
-            .code(202)
-            .send(json({ requestId: req.id, bindingUpdateId: r.updateId, state: r.state, duplicate: r.duplicate }));
-        } catch (e) {
-          lastErr = e;
-        }
+    app.get<{ Params: { id: string } }>("/v1/binding-updates/:id", async (req, reply) => {
+      try {
+        const p = await channelPrincipal(req);
+        if (!/^[0-9a-f-]{36}$/.test(req.params.id)) throw new HttpError(404, "NOT_FOUND", "not found");
+        const v = await getBindingUpdate(cp.pool, p.tenantId, req.params.id);
+        // Only the recipient whose identity this update binds may read it (non-disclosing 404 otherwise).
+        if (!v || !(await provesRecipient(p, v.recipientCommitment)))
+          throw new HttpError(404, "NOT_FOUND", "not found");
+        const { recipientCommitment: _rc, ...publicView } = v;
+        return json({ requestId: req.id, ...publicView });
+      } catch (e) {
+        return fail(reply, req.id, e);
       }
-      throw lastErr;
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
+    });
 
-  app.get<{ Params: { id: string } }>("/v1/binding-updates/:id", async (req, reply) => {
-    try {
-      const p = await channelPrincipal(req);
-      if (!/^[0-9a-f-]{36}$/.test(req.params.id)) throw new HttpError(404, "NOT_FOUND", "not found");
-      const v = await getBindingUpdate(cp.pool, p.tenantId, req.params.id);
-      // Only the recipient whose identity this update binds may read it (non-disclosing 404 otherwise).
-      if (!v || !(await provesRecipient(p, v.recipientCommitment))) throw new HttpError(404, "NOT_FOUND", "not found");
-      const { recipientCommitment: _rc, ...publicView } = v;
-      return json({ requestId: req.id, ...publicView });
-    } catch (e) {
-      return fail(reply, req.id, e);
-    }
-  });
-
-  registerActionRoutes(app, cp, {
-    principal: channelPrincipal,
-    asSender: async (req, intentId) => {
-      const p = await channelPrincipal(req);
-      return { tenantId: p.tenantId, intent: await senderIntent(p, intentId) };
-    },
-    asRecipient: async (req, intentId) => {
-      const p = await channelPrincipal(req);
-      const intent = await participantIntent(p, intentId);
-      if (!(await provesRecipient(p, intent.terms.recipientCommitment)))
-        throw new HttpError(404, "NOT_FOUND", "not found");
-      return { tenantId: p.tenantId, intent };
-    },
-    requireIdempotencyKey,
-    fail: (reply, requestId, e) => {
-      // Only errors the action routes raised themselves (marked `expose`) are shown; a chain client error also has a
-      // `status` and carries the RPC URL in its message (security scan F11).
-      const x = e as { status?: number; expose?: boolean };
-      if (x.expose && x.status && !(e instanceof DomainError) && !(e instanceof HttpError))
-        return reply.code(x.status).send({ requestId, code: "INVALID_REQUEST", message: (e as Error).message });
-      return fail(reply, requestId, e);
-    },
-  });
+    registerActionRoutes(app, cp, {
+      principal: channelPrincipal,
+      asSender: async (req, intentId) => {
+        const p = await channelPrincipal(req);
+        return { tenantId: p.tenantId, intent: await senderIntent(p, intentId) };
+      },
+      asRecipient: async (req, intentId) => {
+        const p = await channelPrincipal(req);
+        const intent = await participantIntent(p, intentId);
+        if (!(await provesRecipient(p, intent.terms.recipientCommitment)))
+          throw new HttpError(404, "NOT_FOUND", "not found");
+        return { tenantId: p.tenantId, intent };
+      },
+      requireIdempotencyKey,
+      fail: (reply, requestId, e) => {
+        // Only errors the action routes raised themselves (marked `expose`) are shown; a chain client error also has a
+        // `status` and carries the RPC URL in its message (security scan F11).
+        const x = e as { status?: number; expose?: boolean };
+        if (x.expose && x.status && !(e instanceof DomainError) && !(e instanceof HttpError))
+          return reply.code(x.status).send({ requestId, code: "INVALID_REQUEST", message: (e as Error).message });
+        return fail(reply, requestId, e);
+      },
+    });
+  }
   registerMeRoutes(app, cp); // DR-0023: the web dashboard at /me
   if (cp.gifts) registerGiftRoutes(app, cp.gifts.routes); // M05: stock gifts
   if (cp.gifts) registerWebRoutes(app, { deps: cp.gifts.routes.deps }); // M07b: web sign-in, holdings, give
