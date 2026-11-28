@@ -12,9 +12,10 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
 - [ ] **Fund the Sepolia deployer** with about 0.05 ETH (https://portal.cdp.coinbase.com/onchain-tools/faucet, Base Sepolia).
   Verify: `cast balance 0x179bf809D16379BA3A6100C7936789f3310c953E --rpc-url https://sepolia.base.org` > 0.
 - [ ] **Fund the mainnet spike address** with about USD 1 of ETH on Base. Verify with `cast balance … --rpc-url https://mainnet.base.org`.
-- [ ] **RPC provider** (CDP or Alchemy, Base mainnet and Base Sepolia). Owner creates the account and puts the URLs in
+- [x] **RPC provider** (CDP or Alchemy, Base mainnet and Base Sepolia). Owner creates the account and puts the URLs in
   `.env` as `BASE_RPC_URL` and `BASE_SEPOLIA_RPC_URL`. Verify: `cast logs --from-block <latest-1000> --address <NVDAc>`
-  returns without HTTP 429.
+  returns without HTTP 429. Done 2026-11-28: both URLs answer the right chain id; 1,000 blocks of NVDAc logs, no 429
+  (`PROVEN.md`, Integration read-only runs).
 - [ ] **Builder Code**: owner registers Passround at dashboard.base.org (Settings → Project Settings → Builder Code) and
   sets `BUILDER_CODE=bc_…` in `.env`.
 - [ ] **Telegram test bot**: owner creates it in BotFather, sets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` in
@@ -38,23 +39,29 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
   the mined transaction, and the attribution shows on the Base dashboard.
 - [ ] **S6.** With Cloudflare set up, one request to the app shows the country code from `CF-IPCountry`, and the server
   log has no IP address.
-- [ ] **S8 events.** With the RPC provider: read recent `Announcement` events on SNDKc (topic `0xccebf821…13f7`), resolve
+- [x] **S8 events.** With the RPC provider: read recent `Announcement` events on SNDKc (topic `0xccebf821…13f7`), resolve
   one with `GET /v1/tokenized-stocks/corporate-actions/{id}`, and check it matches the onchain multiplier.
+  Done 2026-11-28: two events (the 8-for-1 split), the API record matches the chain. It found a bug, see M02.
 - [ ] **S7 Discord.** Owner reads https://support-dev.discord.com/hc/articles/8563934450327 and the Monetization Policy in
   a browser and decides yes or no for the Discord adapter (D-15).
 
 ## M02 — stock units and eligibility
-- [ ] **Registry against the live API.** `Registry.load(fetch)` with the real `fetch` and the default base URL loads
+- [x] **Registry against the live API.** `Registry.load(fetch)` with the real `fetch` and the default base URL loads
   every page; NVDAc, TSLAc and AAPLc are found with 8 decimals. No owner action (read-only).
-- [ ] **Multiplier against the chain.** With the RPC provider: `readMultiplier` for NVDAc matches
+- [x] **Multiplier against the chain.** With the RPC provider: `readMultiplier` for NVDAc matches
   `cast call <NVDAc> "uiMultiplier()(uint256)"`.
+- [ ] **Fix the corporate action status (found by the S8 run).** The live API answers
+  `status: "CORPORATE_ACTION_STATUS_APPLIED"`, but `fetchCorporateAction` in `packages/stocks/src/registry.ts` accepts
+  only `ANNOUNCED` and `APPLIED`, so it throws on every real record. Code fix, test first (map the prefixed values);
+  the keeper needs it before M09. Verify: the S8 run resolves the SNDKc action with no error.
 
 ## M03 — PassroundVault
 - [ ] **Mainnet owner address.** Owner chooses the vault owner for mainnet (a Safe multisig is recommended) and where the
   compliance signer key lives (server secret store). Verify: both addresses are in `deployments/base-mainnet.json` before
   the M09 deploy, and `owner()` and `currentSigner()` on BaseScan match.
-- [ ] **Fork test on the owner's RPC.** With the RPC provider: `BASE_FORK_RPC=$BASE_RPC_URL forge test --network base
+- [x] **Fork test on the owner's RPC.** With the RPC provider: `BASE_FORK_RPC=$BASE_RPC_URL forge test --network base
   --hardfork base:Denim --match-contract PassroundVaultForkTest` passes (it already passes on the public RPC).
+  Done 2026-11-28: 1/1 passed.
 - The Base Sepolia deploy of the vault is part of M04 (it needs the funded Sepolia deployer from the shared setup).
 
 ## M04 — Base chain layer and Sepolia deployment
@@ -76,6 +83,9 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Verify contracts.** With a BaseScan API key (owner account): `forge verify-contract` for the factory, paymaster and
   vault on Base Sepolia. Verify: the three pages show "Contract Source Code Verified".
 - [ ] **Sequencer endpoint.** `cast chain-id --rpc-url https://sepolia-sequencer.base.org` answers 84532 (D-37 assumes it).
+  Run 2026-11-28: exit 1, HTTP 403 `rpc method is not allowed`. The sequencer endpoint refuses reads, so this check
+  cannot pass as written. It is not a failure of D-37 (the endpoint is only for sending). Verify instead with the
+  first Sepolia send (M04 gift run): a transaction sent there is mined on Base Sepolia (84532).
 
 ## M05 — gift, claim and keeper services
 - [ ] **Accept the paymaster (D-44).** After the M04 deploy: `cast send <paymaster> "acceptOwnership()" --rpc-url

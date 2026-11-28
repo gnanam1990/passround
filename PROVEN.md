@@ -151,3 +151,19 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run apps/api/test/web-routes.test.ts` | 0 | link needs the proof (400 without it); after sign-out the same cookie gets 401 |
 | `pnpm test:web` | 0 | 46: the setup page sends the registration and the proof assertion |
 | `pnpm run ci` | 0 | Vitest 550, check:lift, forge, build |
+
+## Integration read-only runs (2026-11-28, owner's RPC; no transaction sent)
+
+`.env` RPC URLs were read from the environment and never printed. Mainnet block about 63,416,600.
+
+| Command | Exit | Result |
+|---|---|---|
+| `cast chain-id` on `BASE_RPC_URL`, `BASE_FORK_RPC`, `BASE_SEPOLIA_RPC_URL`, `BASE_RPC_URL_PRIMARY`, `BASE_RPC_URL_SECONDARY` | 0 | 8453, 8453, 84532, 84532, 84532 |
+| `cast logs --from-block <latest-1000> --address <NVDAc>` on `BASE_RPC_URL` and `BASE_SEPOLIA_RPC_URL` | 0 | 158 logs on mainnet, 0 on Sepolia; no HTTP 429 (RPC provider item) |
+| `forge test --network base --hardfork base:Denim --match-contract PassroundVaultForkTest` with `BASE_FORK_RPC` from `.env` | 0 | 1/1: `test_forkFundClaimAndRefundALiveStock` passed (fork simulation) |
+| `Registry.load(fetch)` with the real `fetch` and the default base URL | 0 | 1 page, 435 stocks; NVDAc `0xb200…108C`, TSLAc `0xb200…cD0`, AAPLc `0xb200…1fb`, SNDKc `0xb200…10c5`, all 8 decimals |
+| `readMultiplier(client, NVDAc)` and `cast call <NVDAc> "uiMultiplier()(uint256)"` | 0 | both 1000537939576369481 |
+| `corporateActions(client, SNDKc, …)` over blocks 48,416,901 to 63,416,900 (`getLogs` in 500,000-block chunks) | 0 | 2 `Announcement` events, both action `4d449eba-9206-4c35-8c1e-921c20e864d5`: "Stock Split" at block 53,298,759 (tx `0xa7bf39d2…1446`) and "8-for-1 Stock Split" at block 59,674,150 (tx `0x3f1dbf96…df65`) |
+| `GET /v1/tokenized-stocks/corporate-actions/4d449eba-…` | 0 | SNDKc, `multiplier_before` 1, `multiplier_after` 8, `applied_at` 2026-11-20T05:00:00Z; both tx hashes and block numbers match the events. Onchain `uiMultiplier` = `multiplier` = 8e18 and `effectiveAt` = 1795150800 (the same instant) |
+| `fetchCorporateAction(fetch, "4d449eba-…")` | error | throws `unknown corporate action status CORPORATE_ACTION_STATUS_APPLIED`: the live API prefixes the status. Open item in `INTEGRATION.md`, M02 |
+| `cast chain-id --rpc-url https://sepolia-sequencer.base.org` | 1 | HTTP 403 `rpc method is not allowed`: the sequencer refuses reads; to be checked by the first Sepolia send instead |
