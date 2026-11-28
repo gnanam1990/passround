@@ -72,6 +72,13 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Fund.** The deployer (shared setup) needs 0.002 Sepolia ETH (D-76); send 0.0003 to the relayer address.
 - [ ] **Test stock (S3).** Create the 8-decimal B20 test asset through the factory with the deployer (it keeps the mint
   role). Verify: `cast call <stock> "decimals()(uint8)"` is 8.
+  Command (ABI from docs.base.org IB20Factory and the Asset guide; simulated with `eth_call` on 28 Nov 2026,
+  255,555 gas): `createB20(uint8,bytes32,bytes,bytes[])` on `0xB20f000000000000000000000000000000000000` with
+  variant `0` (Asset), salt `cast keccak "passround-test-stock-v1"`, params
+  `cast abi-encode "f((uint8,string,string,address,uint8))" "(1,Passround Test Stock,PRTST,<deployer>,8)"`, and
+  init calls `grantRole(MINT_ROLE, <deployer>)` and `grantRole(OPERATOR_ROLE, <deployer>)` (OPERATOR sets the UI
+  multiplier with `updateUIMultiplier(uint256,uint256)`). The simulated address is
+  `0xb20000000000000000000095149dE59BfCB3259E`; the real send must return the same address.
 - [ ] **Deploy.** From `contracts/`: `STOCK_ADDRESS=<stock> VAULT_OWNER=<deployer> COMPLIANCE_SIGNER=<signer address>
   RELAYER_ADDRESS=<relayer address> PAYMASTER_DEPOSIT_WEI=300000000000000 forge script script/DeployBase.s.sol --rpc-url $BASE_SEPOLIA_RPC_URL --private-key
   $SEPOLIA_DEPLOYER_PRIVATE_KEY --broadcast`. Verify: `deployments/base-sepolia.json` exists and the README table gets the
