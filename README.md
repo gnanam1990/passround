@@ -17,7 +17,8 @@ are in `docs/SPIKES.md`.
 Apps with crypto) and the web. Discord and LINE stay off until their platform rules are confirmed. No Slack.
 
 ## What is live
-_Nothing yet. Filled in from M04 (Base Sepolia) and M09 (mainnet), each with BaseScan links._
+_Nothing yet. The Base Sepolia deploy and the scripted gift run are ready to run (M04, `INTEGRATION.md`); their
+addresses and transaction links go here, then mainnet in M09._
 
 ## What is mocked
 - Tests use `DevToken` (a local 8-decimal ERC-20 with B20 memo transfers) and `MockB20` (multiplier, transfer policy,

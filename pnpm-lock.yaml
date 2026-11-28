@@ -170,6 +170,9 @@ importers:
 
   packages/chain:
     dependencies:
+      '@passround/eligibility':
+        specifier: workspace:*
+        version: link:../eligibility
       ox:
         specifier: 0.14.65
         version: 0.14.65(typescript@5.9.3)

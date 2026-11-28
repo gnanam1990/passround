@@ -312,7 +312,7 @@ export async function prepareAction(
     // Gas and sponsorship are final before the actor reviews and signs; claims and refunds move vault
     // funds, so the actor's account only needs to cover any USDC-paid gas.
     const gas = await envelopeGasFor(deps.approval);
-    await assertCanPay(deps.approval, actor, 0n, gas.fee);
+    await assertCanPay(deps.approval, actor, 0n);
     const op: PackedUserOperation = {
       sender: actor,
       nonce: await reader.entryPointNonce(actor),

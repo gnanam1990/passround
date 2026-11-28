@@ -209,3 +209,51 @@ the owner can lower caps; caps are small by design); a batch `refundExpired`/`ca
 closes one of its slots first (nothing is lost, the caller retries; the server sends one slot per call when racing);
 verdicts carry no expiry (a stale verdict can only return a slot to the gift's own sender; the server signs verdicts
 only at a final answer); a token-level clawback, pause or block can strand open slots (02-TDD.md 3.2 limit).
+
+## M04 — Base chain layer (2026-11-28)
+
+**D-37 Base networks and a checked deployment file.** `packages/chain/src/base.ts` replaces `networks.ts`: Base
+mainnet (8453) and Base Sepolia (84532) only, the canonical EntryPoint v0.8, the public RPCs as fallbacks and the
+sequencer endpoints (`https://mainnet-sequencer.base.org`, `https://sepolia-sequencer.base.org`) for sending.
+`baseChain` refuses any other chain id. `parseDeployment` checks `deployments/<network>.json` field by field and
+`loadBaseConfig` checks the chain id, https RPCs and that the deployment matches the chain; mainnet needs the release
+flag (M09). The server's chain settings are renamed `BASE_CHAIN_ID`, `BASE_RPC_URL_PRIMARY`, `BASE_RPC_URL_SECONDARY`,
+`BASE_LOG_CHUNK_BLOCKS`. Chat and page wording that still names the old chain is rewritten with the `/give` flow in M06.
+
+**D-38 Gas is ETH and always sponsored on Base.** The lifted "gas charged in the token" path (`nativeGasIsUsdc`,
+`nativeWeiToUsdcMinorCeil`, the `maxChargeMinor` fee field) is removed; `assertCanPay` checks only the amount. On Base
+the server refuses to start unless `SPONSOR_GAS=true` and `PAYMASTER_ADDRESS` is set.
+
+**D-39 The paymaster sponsors only vault calls and approve towards the vault.** `SponsorPaymaster` gains `callTargets`
+(the vaults) and `approveTokens` (the stocks): a sponsored operation's `execute`/`executeBatch` may only call a target,
+or `approve(target, amount)` on an approve token, with no ETH value; anything else reverts `CallNotSponsored` after the
+gas-cap checks. Trailing bytes after the ABI data (the Builder Code suffix) are ignored. The lifted per-account
+`sponsored` list and the relayer-only bundler check stay.
+
+**D-40 Gift call data and the Builder Code.** `packages/chain/src/gift.ts` builds the sender's one-operation gift
+(`approve(vault, perSlot x slots)` then `fund(terms)`), the receiver's claim, and the relayer's refund data, and computes
+`giftId` exactly as the vault does. `withBuilderCode` appends the ERC-8021 suffix (1-64 letters, digits or underscores)
+or leaves data unchanged when no code is configured; the server reads an optional `BUILDER_CODE`. The server flows that
+use these builders are rewired in M05.
+
+**D-41 Deploy script.** `contracts/script/DeployBase.s.sol` deploys the factory, the paymaster (owned by the deployer)
+and `PassroundVault`, wires the paymaster (relayer as bundler, vault as call target, stock as approve token, a deposit),
+and writes `deployments/<network>.json`. It refuses any chain but Base Sepolia, Base mainnet without
+`MAINNET_RELEASE_AUTHORIZED=true`, a missing EntryPoint or stock, and zero roles. The test stock (created through the
+B20 factory, S3) and the compliance signer are constructor inputs, active at once (M04 step 4; D-34). Testnet caps are
+tiny: 1 / 5 / 10 / 100 test shares.
+
+**D-42 One scripted gift run for anvil and Sepolia.** `runGiftScenario` (`packages/chain/src/gift-run.ts`) creates two
+passkey accounts in their first user operation, mints test stock to A, funds a 2-slot gift, claims slot 0 for B with a
+signed ticket, waits for expiry and refunds slot 1, then reads the Builder Code back from each mined transaction. The
+local stack now deploys the gift vault with the DevToken. The gift window is the vault minimum (1 hour) plus a minute, so
+the Sepolia run (`packages/chain/scripts/sepolia-gift-run.ts`) waits about an hour before the refund.
+
+**D-43 Security review of M04 (independent reviewer, no HIGH or CRITICAL).** The paymaster allowlist could not be
+bypassed (selectors, offsets, trailing bytes, nested calls, value, init code). Fixed: the Sepolia runner redacts the RPC
+URL (it usually carries a provider key) from every error it prints, and checks on chain that the factory, paymaster,
+vault and stock have code and that the paymaster is owned by the deployer and wired to the vault and stock before any
+key signs; the server refuses plain-http RPC URLs on Base; the paymaster masks the approve selector and spender words.
+Accepted for now and tracked for M09: the relayer EOA must be used only for the EntryPoint and the vault and kept with a
+small balance (a contract it calls could submit a sponsored op it holds, bounded by the gas caps); the deployer owns the
+paymaster on Sepolia, and mainnet moves paymaster and vault ownership to a multisig.

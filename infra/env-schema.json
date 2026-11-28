@@ -18,17 +18,17 @@
       "required": true
     },
     {
-      "name": "ARC_CHAIN_ID",
+      "name": "BASE_CHAIN_ID",
       "secret": false,
       "required": true
     },
     {
-      "name": "ARC_RPC_URL_PRIMARY",
+      "name": "BASE_RPC_URL_PRIMARY",
       "secret": true,
       "required": true
     },
     {
-      "name": "ARC_RPC_URL_SECONDARY",
+      "name": "BASE_RPC_URL_SECONDARY",
       "secret": true,
       "required": false
     },
@@ -46,6 +46,11 @@
       "name": "ASSET_SYMBOL",
       "secret": false,
       "required": true
+    },
+    {
+      "name": "BUILDER_CODE",
+      "secret": false,
+      "required": false
     },
     {
       "name": "CLAIM_VAULT_ADDRESS",
@@ -89,7 +94,7 @@
       "required": false
     },
     {
-      "name": "ARC_LOG_CHUNK_BLOCKS",
+      "name": "BASE_LOG_CHUNK_BLOCKS",
       "secret": false,
       "required": false
     },

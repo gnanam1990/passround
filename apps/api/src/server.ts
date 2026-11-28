@@ -639,7 +639,7 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
         expiresAt: new Date(Number(i.terms.expiresAt) * 1000).toISOString(),
         settlementTxHash: i.settlementTxHash,
         evidenceLevel: ["CONFIRMED", "CLAIMABLE", "CLAIMED", "REFUNDED", "CANCELLED", "REVERTED"].includes(i.state)
-          ? "ARC_RECEIPT_AND_EVENTS_RECONCILED"
+          ? "CHAIN_RECEIPT_AND_EVENTS_RECONCILED"
           : "NOT_SETTLED",
         activeAction: action.rows[0] ? { type: action.rows[0].action_type, state: action.rows[0].state } : null,
         resourceVersion: i.rowVersion,

@@ -43,7 +43,7 @@ const summary = {
   totals: {
     tests: all.length,
     passed: all.filter((t) => t.status === "Success").length,
-    // An opt-in test (e.g. the ARC_FORK_RPC fork simulation) reports Skipped; it is neither pass nor failure.
+    // An opt-in test (e.g. the BASE_FORK_RPC fork simulation) reports Skipped; it is neither pass nor failure.
     skipped: all.filter((t) => t.status === "Skipped").length,
     failed: all.filter((t) => t.status !== "Success" && t.status !== "Skipped").length,
   },

@@ -1,6 +1,6 @@
 // LOCAL chain harness: pinned anvil process, deterministic deployment of the Passround stack,
 // passkey smart accounts and a fault-injectable bundler/relayer. Everything here is local
-// development evidence only; it is never Arc testnet or mainnet evidence.
+// development evidence only; it is never Base Sepolia or mainnet evidence.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -27,6 +27,7 @@ import {
   EntryPointArtifact,
   PasskeyAccountArtifact,
   PasskeyAccountFactoryArtifact,
+  PassroundVaultArtifact,
   RecipientBindingRegistryArtifact,
   SponsorPaymasterArtifact,
 } from "./generated/contracts.ts";
@@ -39,6 +40,8 @@ export const ANVIL_KEYS = {
   governance: "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
   guardian: "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
   relayer: "0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6",
+  /** Signs gift claim tickets and verdicts on the local chain (M04). */
+  compliance: "0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba",
 } as const satisfies Record<string, Hex>;
 
 export const LOCAL_CHAIN_ID = 31337;
@@ -173,6 +176,8 @@ export interface LocalStack {
     vault: Address;
     paymaster: Address;
     factory: Address;
+    /** PassroundVault (M03) with the DevToken enabled as its asset. */
+    giftVault: Address;
   };
 }
 
@@ -182,7 +187,17 @@ export interface StackParams {
   caps?: { maxPerIntent: bigint; maxOutstanding: bigint; maxEpoch: bigint; epochSeconds: bigint };
   /** "v3" deploys ClaimVaultV3 (DR-0015: a timelocked channel allowlist). Default "v1". */
   vault?: "v1" | "v3";
+  /** Gift vault caps for the DevToken (raw 8-decimal units). */
+  giftCaps?: { maxPerSlot: bigint; maxGiftTotal: bigint; maxSenderOpen: bigint; maxAssetOpen: bigint };
 }
+
+/** Default local gift caps: 10 / 25 / 50 / 300 DevToken shares (02-TDD.md 3.5 shape). */
+export const LOCAL_GIFT_CAPS = {
+  maxPerSlot: 10n * 10n ** 8n,
+  maxGiftTotal: 25n * 10n ** 8n,
+  maxSenderOpen: 50n * 10n ** 8n,
+  maxAssetOpen: 300n * 10n ** 8n,
+} as const;
 
 function wallet(rpcUrl: string, chain: Chain, key: Hex) {
   return createWalletClient({ account: privateKeyToAccount(key), chain, transport: http(rpcUrl) });
@@ -237,6 +252,12 @@ export async function deployLocalStack(rpcUrl: string, p: StackParams): Promise<
   ]);
   const paymaster = await deploy(base, SponsorPaymasterArtifact, [entryPoint, sponsorGasCaps()]);
   const factory = await deploy(base, PasskeyAccountFactoryArtifact, [entryPoint]);
+  const caps2 = p.giftCaps ?? LOCAL_GIFT_CAPS;
+  const giftVault = await deploy(base, PassroundVaultArtifact, [
+    governance.account.address,
+    privateKeyToAccount(ANVIL_KEYS.compliance).address,
+    [{ asset: usdc, config: { enabled: true, ...caps2 } }],
+  ]);
   const dep = await deployer.writeContract({
     address: paymaster,
     abi: SponsorPaymasterArtifact.abi,
@@ -252,6 +273,20 @@ export async function deployLocalStack(rpcUrl: string, p: StackParams): Promise<
     args: [relayer.account.address, true],
   });
   await publicClient.waitForTransactionReceipt({ hash: bundler });
+  // M04: the paymaster sponsors only calls to the vaults and approve(vault) on the asset.
+  for (const [functionName, target] of [
+    ["setCallTarget", vault],
+    ["setCallTarget", giftVault],
+    ["setApproveToken", usdc],
+  ] as const) {
+    const h = await deployer.writeContract({
+      address: paymaster,
+      abi: SponsorPaymasterArtifact.abi,
+      functionName,
+      args: [target, true],
+    });
+    await publicClient.waitForTransactionReceipt({ hash: h });
+  }
   return {
     rpcUrl,
     chain,
@@ -261,7 +296,7 @@ export async function deployLocalStack(rpcUrl: string, p: StackParams): Promise<
     governance,
     guardian,
     relayer,
-    addresses: { entryPoint, usdc, registry, vault, paymaster, factory },
+    addresses: { entryPoint, usdc, registry, vault, paymaster, factory, giftVault },
   };
 }
 
