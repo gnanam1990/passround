@@ -48,3 +48,11 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
   every page; NVDAc, TSLAc and AAPLc are found with 8 decimals. No owner action (read-only).
 - [ ] **Multiplier against the chain.** With the RPC provider: `readMultiplier` for NVDAc matches
   `cast call <NVDAc> "uiMultiplier()(uint256)"`.
+
+## M03 — PassroundVault
+- [ ] **Mainnet owner address.** Owner chooses the vault owner for mainnet (a Safe multisig is recommended) and where the
+  compliance signer key lives (server secret store). Verify: both addresses are in `deployments/base-mainnet.json` before
+  the M09 deploy, and `owner()` and `currentSigner()` on BaseScan match.
+- [ ] **Fork test on the owner's RPC.** With the RPC provider: `BASE_FORK_RPC=$BASE_RPC_URL forge test --network base
+  --hardfork base:Denim --match-contract PassroundVaultForkTest` passes (it already passes on the public RPC).
+- The Base Sepolia deploy of the vault is part of M04 (it needs the funded Sepolia deployer from the shared setup).

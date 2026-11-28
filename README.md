@@ -20,12 +20,28 @@ Apps with crypto) and the web. Discord and LINE stay off until their platform ru
 _Nothing yet. Filled in from M04 (Base Sepolia) and M09 (mainnet), each with BaseScan links._
 
 ## What is mocked
-- Tests use `DevToken` (a local 6-decimal ERC-20) and, from M03, `MockB20`; no real stock token is touched in tests.
+- Tests use `DevToken` (a local 8-decimal ERC-20 with B20 memo transfers) and `MockB20` (multiplier, transfer policy,
+  pause). The opt-in fork tests run the vault against the live NVDAc token on a Base mainnet fork (a simulation).
 - The web end-to-end tests run against a mocked API.
 
 ## Owner permissions
-_Filled in M03 from the vault (also in `OWNER-PERMISSIONS.md`). The owner will never be able to move gift funds, block
-refunds or cancels, or change a gift's terms._
+From `contracts/src/PassroundVault.sol` (details in `OWNER-PERMISSIONS.md`):
+
+| Action | Function | Delay |
+|---|---|---|
+| Enable a new asset or raise any cap | `queueAssetConfig`, then anyone calls `executeAssetConfig` | **2 days** after queueing |
+| Drop a queued change | `cancelAssetConfig` | immediate |
+| Disable an asset (no new gifts) or lower a cap | `setAssetConfig` (refuses anything that is not a tightening; drops a queued change) | immediate |
+| Pause / unpause new gifts | `setFundingPaused` | immediate |
+| Set a new compliance signer | `proposeSigner` | active **2 days** later |
+| Withdraw a proposed signer before it is active | `cancelPendingSigner` | immediate |
+| Revoke the active signer (claims and verdict refunds stop; expiry refunds and cancels continue) | `revokeSigner` | immediate |
+| Transfer ownership | `transferOwnership` + `acceptOwnership` (`Ownable2Step`) | two steps |
+| Renounce ownership | `renounceOwnership` | always reverts |
+
+The owner has no function that moves gift funds, blocks expiry refunds or cancels, or changes a gift's terms.
+There is no fee, no upgrade and no admin rescue. A test lists every external function of the vault and fails if a new
+one appears without being classified (`contracts/test/vault/PassroundVault.owner.t.sol`).
 
 ## Trust assumptions
 - Eligibility is a self-declaration plus a country signal and the token's own transfer policy. It is **not** KYC.

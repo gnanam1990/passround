@@ -6,19 +6,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { checkClean, checkEnv, checkGenerated, checkPins, parseEnvExample } from "../checks.mjs";
-import { generateContractArtifacts } from "../generators.mjs";
+import { CONTRACT_ARTIFACTS, generateContractArtifacts } from "../generators.mjs";
 
 const GENERATED = join("packages", "chain", "src", "generated", "contracts.ts");
-const ARTIFACTS = [
-  ["ClaimVault", "ClaimVault.sol"],
-  ["ClaimVaultV3", "ClaimVaultV3.sol"],
-  ["RecipientBindingRegistry", "RecipientBindingRegistry.sol"],
-  ["PasskeyAccount", "PasskeyAccount.sol"],
-  ["PasskeyAccountFactory", "PasskeyAccountFactory.sol"],
-  ["SponsorPaymaster", "SponsorPaymaster.sol"],
-  ["DevToken", "DevToken.sol"],
-  ["EntryPoint", "EntryPoint.sol"],
-];
+const ARTIFACTS = CONTRACT_ARTIFACTS;
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 let fx;

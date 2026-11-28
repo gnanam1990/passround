@@ -13,6 +13,7 @@ cbor_metadata = false
 fs_permissions = [
   { access = "read", path = "../packages/domain/vectors" },
   { access = "read-write", path = "../docs/build-pack/08-reference/schemas" },
+  { access = "read", path = "./out" },
 ]
 remappings = [
   "forge-std/=node_modules/forge-std/src/",
