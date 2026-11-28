@@ -332,3 +332,27 @@ to the sender by DM. A test checks every bot text against the banned-phrase list
 accounts in `gift_accounts` (migration 0003; the web setup page that creates the link is M07). Link gifts are opened on
 the web without Telegram (M07); `/gifts` points to the web page to manage or cancel. Public screenshots may go in
 `docs/evidence-public/` (check:lift allows that folder only).
+
+## M07 — Web gift pages in the Base theme (2026-11-28)
+
+**D-54 Gift pages beside the lifted dashboard.** The landing (`/`), approval (`/a/:id`), gift card and claim
+(`/g/:code`), stats (`/stats`) and legal (`/legal`) pages are a small React module (`apps/web/src/gifts`) inside the
+lifted web app, styled with the Base tokens from 04-UIUX-SPEC 1 under a `.pr` scope. The lifted `/me` dashboard stays
+as it is for now. The API serves the same built shell at those paths with a fresh CSP nonce, `no-store` and
+`no-referrer` (`gift-pages.ts`); malformed ids get 404. Without a built web app the bare domain still redirects to
+`/me` (DR-0044). In development the landing is at `/app/home`.
+
+**D-55 Browser passkeys on the server.** The pages send assertions in the browser's own shape (base64url
+`authenticatorData`, `clientDataJSON` and DER `signature`); the API converts them with `assertionFromBrowser`
+(low-s). A browser cannot read its passkey's public key, so a claim may leave `key` out: the API then takes the key of
+the claimer's linked account (`gift_accounts`, through the claim principal's channel and user id). With no linked
+account the claim answers 401 `NO_PASSKEY`. The claim principal from the `#p=` fragment is kept in memory only and is
+removed from the address bar at once.
+
+**D-56 Claim page answers.** A declared excluded country or "under 18" is sent without a passkey (the server records a
+final answer and refunds the slot). RETRY answers show what to do and offer "Send it back", which declines the slot.
+Final answers never name the country. Every page that can lead to a transaction shows the risk notice; a test checks
+every page for the banned phrases, serious axe violations and sideways scroll at 360 px.
+
+**D-57 Split of M07.** This change covers the public pages. Sign in, Holdings (shares, address, QR), the Give sheet,
+the group admin view and the chat-to-passkey setup page that fills `gift_accounts` follow as M07b, before M08.

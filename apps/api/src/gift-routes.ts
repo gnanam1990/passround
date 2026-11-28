@@ -5,7 +5,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Hex } from "viem";
-import type { WebAuthnAssertion } from "@passround/chain";
+import { assertionFromBrowser, type WebAuthnAssertion } from "@passround/chain";
 import {
   checkEligibility,
   createGiftDraft,
@@ -43,8 +43,8 @@ export interface GiftRouteContext {
 }
 
 const GIFT_ID = /^0x[0-9a-f]{64}$/;
-const APPROVAL_ID = /^[A-Za-z0-9_-]{16,64}$/;
-const GIFT_CODE = /^[A-Za-z0-9_-]{10,32}$/;
+export const APPROVAL_ID = /^[A-Za-z0-9_-]{16,64}$/;
+export const GIFT_CODE = /^[A-Za-z0-9_-]{10,32}$/;
 const HEX = /^0x[0-9a-fA-F]*$/;
 
 const SUBMIT_SCHEMA: JsonSchema = {
@@ -88,10 +88,28 @@ function sameSecret(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** A WebAuthn assertion as the lifted browser code sends it (hex fields plus the client data JSON). */
+const B64URL = /^[A-Za-z0-9_-]{1,8192}$/;
+
+/** The browser's own shape (base64url authenticatorData, clientDataJSON and DER signature), converted here. */
+function fromBrowser(a: Record<string, unknown>): WebAuthnAssertion | null {
+  const ok = (k: string) => typeof a[k] === "string" && B64URL.test(a[k] as string);
+  if (!ok("authenticatorData") || !ok("clientDataJSON") || !ok("signature")) return null;
+  try {
+    const out = assertionFromBrowser(a as { authenticatorData: string; clientDataJSON: string; signature: string });
+    return out.challengeIndex >= 0 && out.typeIndex >= 0 && out.clientDataJSON.length <= 4096 ? out : null;
+  } catch {
+    return null; // not a DER signature
+  }
+}
+
+/**
+ * A WebAuthn assertion: either the lifted code's shape (hex fields plus the client data JSON) or the browser's
+ * own shape from the M07 pages.
+ */
 function parseAssertion(raw: unknown): WebAuthnAssertion | null {
   if (!raw || typeof raw !== "object") return null;
   const a = raw as Record<string, unknown>;
+  if (typeof a.signature === "string") return fromBrowser(a);
   const hex = (k: string) => typeof a[k] === "string" && HEX.test(a[k] as string);
   const int = (k: string) => typeof a[k] === "number" && Number.isSafeInteger(a[k]);
   if (!hex("authenticatorData") || !hex("r") || !hex("s") || typeof a.clientDataJSON !== "string") return null;
@@ -99,15 +117,19 @@ function parseAssertion(raw: unknown): WebAuthnAssertion | null {
   return a as unknown as WebAuthnAssertion;
 }
 
-function parsePasskey(raw: unknown): { key: { qx: Hex; qy: Hex }; token: string; response: WebAuthnAssertion } | null {
+/** The passkey part of a claim. `key` may be left out (browsers cannot read it): the server then looks it up. */
+function parsePasskey(
+  raw: unknown,
+): { key: { qx: Hex; qy: Hex } | null; token: string; response: WebAuthnAssertion } | null {
   if (!raw || typeof raw !== "object") return null;
   const p = raw as Record<string, unknown>;
   const key = p.key as Record<string, unknown> | undefined;
   const response = parseAssertion(p.response);
   const word = /^0x[0-9a-fA-F]{64}$/;
+  if (typeof p.token !== "string" || p.token.length > 200 || !response) return null;
+  if (key === undefined) return { key: null, token: p.token, response };
   if (!key || typeof key.qx !== "string" || typeof key.qy !== "string" || !word.test(key.qx) || !word.test(key.qy))
     return null;
-  if (typeof p.token !== "string" || p.token.length > 200 || !response) return null;
   return { key: { qx: key.qx as Hex, qy: key.qy as Hex }, token: p.token, response };
 }
 
@@ -188,8 +210,15 @@ export function registerGiftRoutes(app: FastifyInstance, ctx: GiftRouteContext):
     if (!principal) return fail(reply, 401, "UNAUTHORIZED", "open this gift from your chat app");
     const hasPasskey = Object.keys(body.assertion as object).length > 0;
     const passkey = hasPasskey ? parsePasskey(body.assertion) : null;
-    if (hasPasskey && !passkey) return invalid(reply, ["assertion must carry key, token and response"]);
+    if (hasPasskey && !passkey) return invalid(reply, ["assertion must carry a token and a response"]);
     return handle(reply, async () => {
+      // A browser page cannot read its passkey's public key; the receiver's linked account supplies it.
+      const key =
+        passkey && !passkey.key
+          ? (await ctx.deps.senders.accountFor(principal.channel, principal.platformUserId))?.key
+          : passkey?.key;
+      if (passkey && !key)
+        throw new GiftError("NO_PASSKEY", "set up your Passround passkey from your chat app first", 401);
       const out = await checkEligibility(ctx.deps, {
         giftId: req.params.giftId as Hex,
         slot: body.slot,
@@ -197,7 +226,7 @@ export function registerGiftRoutes(app: FastifyInstance, ctx: GiftRouteContext):
         declaredAdult: body.declaredAdult,
         principal,
         signalCountry: signalOf(ctx, req),
-        ...(passkey ? { passkey: { key: passkey.key, token: passkey.token, assertion: passkey.response } } : {}),
+        ...(passkey && key ? { passkey: { key, token: passkey.token, assertion: passkey.response } } : {}),
       });
       const { claim, refundTx, ...eligibility } = out;
       return { eligibility, claim: claim ?? null, refundTx: refundTx ?? null };

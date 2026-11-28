@@ -2,7 +2,7 @@
 // HTTP, and the log redaction DoD (no keys, no ticket signatures, no claim tokens, no IPs in any log line).
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ANVIL_KEYS } from "@passround/chain";
+import { ANVIL_KEYS, browserAssertion } from "@passround/chain";
 import { cachedStats, reconcileAll, StockCatalog, type ClaimPrincipal } from "@passround/gifts";
 import { registerGiftRoutes } from "../src/gift-routes.ts";
 import { buildGiftWorld, type GiftWorld, type User } from "../../../packages/gifts/test/world.ts";
@@ -166,6 +166,48 @@ describe("the gift flow over HTTP", () => {
     expect(logText).not.toContain("203.0.113.77");
     expect(logText).not.toMatch(/0x[0-9a-f]{130}/); // no 65-byte signatures of any kind
   }, 120_000);
+});
+
+describe("browser passkeys (M07 web pages)", () => {
+  it("accepts browser-shaped assertions and fills the receiver's key in from their linked account", async () => {
+    const d = await call("POST", "/v1/gifts/draft", draftBody, { "x-passround-internal": INTERNAL });
+    const { approvalId, userOpHash, giftId } = d.json.data;
+    const sub = await call("POST", `/v1/approvals/${approvalId}/submit`, {
+      assertion: browserAssertion(alice.auth, userOpHash),
+    });
+    expect(sub.status).toBe(200);
+    await reconcileAll(w.deps);
+
+    const { token, challenge } = (await call("POST", `/v1/claims/${giftId}/start`)).json.data;
+    const body = {
+      slot: 0,
+      declaredCountry: "ID",
+      declaredAdult: true,
+      assertion: { token, response: browserAssertion(bob.auth, challenge) },
+    };
+    const edge = { "cf-ipcountry": "ID", "x-passround-edge": EDGE };
+    const stranger = await call("POST", `/v1/claims/${giftId}/eligibility`, body, {
+      ...edge,
+      "x-test-user": "tg:nobody",
+    });
+    expect(stranger.status).toBe(401);
+    expect(stranger.json.error?.code).toBe("NO_PASSKEY");
+
+    const elig = await call("POST", `/v1/claims/${giftId}/eligibility`, body, { ...edge, "x-test-user": "tg:bob" });
+    expect(elig.status).toBe(200);
+    expect(elig.json.data.eligibility).toMatchObject({ result: "ELIGIBLE", reason: "OK" });
+    const claim = elig.json.data.claim;
+    const claimed = await call("POST", `/v1/approvals/${claim.approvalId}/submit`, {
+      assertion: browserAssertion(bob.auth, claim.userOpHash),
+    });
+    expect(claimed.status).toBe(200);
+  }, 120_000);
+
+  it("rejects a malformed browser assertion", async () => {
+    const bad = { authenticatorData: "AAAA", clientDataJSON: "e30", signature: "not-der" };
+    const r = await call("POST", "/v1/approvals/appr_1234567890ab/submit", { assertion: bad });
+    expect(r.status).toBe(400);
+  });
 });
 
 describe("edge proof and rate limits", () => {
