@@ -77,5 +77,6 @@ export async function runWorkersOnce(cp: ControlPlane, tenantId: string): Promis
   });
 
   if (errors.length === 1) throw errors[0];
+  if (cp.gifts) await step(() => cp.gifts!.work()); // M05: reconcile gifts, expiry refunds, notices, purge
   if (errors.length > 1) throw new AggregateError(errors, `${errors.length} worker steps failed`);
 }

@@ -1,0 +1,22 @@
+{
+  "name": "@passround/gifts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stock gifts: drafts, approvals, claims, eligibility, reconciliation, workers and stats (M05).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@passround/chain": "workspace:*",
+    "@passround/domain": "workspace:*",
+    "@passround/eligibility": "workspace:*",
+    "@passround/stocks": "workspace:*",
+    "pg": "8.23.1",
+    "viem": "2.57.18"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "ox": "0.14.65"
+  }
+}

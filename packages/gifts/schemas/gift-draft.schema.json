@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GiftDraftRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["channel", "senderIdentity", "ticker", "shares", "audience", "slots"],
+  "properties": {
+    "channel": { "enum": ["telegram", "discord", "slack", "line", "web"] },
+    "senderIdentity": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "chatRef": { "type": "string", "maxLength": 128 },
+    "ticker": { "type": "string", "pattern": "^[A-Za-z0-9.]{1,12}$" },
+    "shares": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,9})(\\.[0-9]{1,8})?$" },
+    "audience": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["person", "chat", "link"] },
+        "platformUserId": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "slots": { "type": "integer", "minimum": 1, "maximum": 50 },
+    "message": { "type": "string", "maxLength": 140 },
+    "notBefore": { "type": "string", "format": "date-time" },
+    "expiresInDays": { "type": "integer", "minimum": 1, "maximum": 30 }
+  }
+}

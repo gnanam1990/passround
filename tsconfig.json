@@ -27,6 +27,7 @@
     "apps/*/scripts/**/*.ts",
     "packages/*/src/**/*.ts",
     "packages/*/test/**/*.ts",
+    "packages/*/scripts/**/*.ts",
     "infra/**/*.ts",
     "e2e/**/*.ts"
   ],

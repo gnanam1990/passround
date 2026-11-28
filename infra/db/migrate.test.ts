@@ -23,22 +23,36 @@ describe("migration runner", () => {
     }
   });
 
-  it("the lifted history is squashed into one schema migration", () => {
+  it("the lifted history is squashed into one schema migration, followed by Passround's own", () => {
     const all = loadMigrations();
-    expect(all.map((m) => `${m.version}_${m.name}`)).toEqual(["1_schema"]);
+    expect(all.map((m) => `${m.version}_${m.name}`)).toEqual(["1_schema", "2_gifts"]);
   });
 
-  it("the squashed schema applies to an empty database and creates the core tables", async () => {
+  it("the migrations apply to an empty database and create the core and gift tables", async () => {
     const db = await createTestDatabase({ migrate: false });
     try {
       const c = await db.pool.connect();
       try {
-        expect(await migrateUp(c)).toEqual([1]);
+        expect(await migrateUp(c)).toEqual([1, 2]);
         const r = await c.query<{ table_name: string }>(
           "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'",
         );
         const tables = new Set(r.rows.map((x) => x.table_name));
-        for (const t of ["tenants", "payment_intents", "intent_events", "outbox_messages", "schema_migrations"])
+        for (const t of [
+          "tenants",
+          "payment_intents",
+          "intent_events",
+          "outbox_messages",
+          "schema_migrations",
+          "gifts",
+          "gift_slots",
+          "eligibility_checks",
+          "tickets",
+          "gift_approvals",
+          "gift_notices",
+          "corporate_actions",
+          "chain_cursors",
+        ])
           expect(tables, t).toContain(t);
       } finally {
         c.release();

@@ -64,6 +64,7 @@ import {
   type HandoffPurpose,
 } from "./handoff.ts";
 import { registerMeRoutes } from "./me-routes.ts";
+import { registerGiftRoutes } from "./gift-routes.ts";
 import { webAsset } from "./web-app.ts";
 import { registerActionRoutes } from "./action-routes.ts";
 
@@ -844,6 +845,7 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
     },
   });
   registerMeRoutes(app, cp); // DR-0023: the web dashboard at /me
+  if (cp.gifts) registerGiftRoutes(app, cp.gifts.routes); // M05: stock gifts
   // TODO(M05/M08): the public stats page is rewritten for gifts; Discord, Slack and LINE webhooks return in M08.
 
   app.get("/healthz", async () => ({ ok: true, evidence: "process liveness only; not settlement evidence" }));

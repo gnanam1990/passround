@@ -92,3 +92,15 @@ The live half of the DoD (the same run on Base Sepolia with real transaction has
 Test-first evidence: `base.test.ts` failed 10 cases against the old `networks.ts`; `config.test.ts` failed on the missing
 sponsorship rule; `gift.test.ts` failed with "Cannot find module './gift.ts'"; the paymaster policy test failed to
 compile before `callsAllowed` existed.
+
+## M05 — gift, claim and keeper services (2026-11-28, local chain and test database; nothing sent to a public network)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run packages/gifts` | 0 | 58 tests on anvil + embedded Postgres: draft (split, caps, windows, audiences), passkey approval funds in one sponsored op with the Builder Code, reconciled to FUNDED with one notice; eligible claim with a WebAuthn credential gets a ticket, the claim op relays, SlotClaimed reconciled; declared US / under 18 / decline refund at once by verdict; signal US, none, XX, T1 and token policy or pause give RETRY with the slot open; audience, one-identity and 20-per-hour limits; expiry refunds once across a restart; corporate action noticed once per gift; notice back-off; 30-day purge; stats from chain events |
+| `vitest run apps/api/test` | 0 | gift routes 11 (one envelope, schema validation, strict ids, the full flow over HTTP, log redaction: no compliance key, ticket signature, claim token or IP in any log line) and config 17 (gift settings) |
+| `vitest run infra/db` | 0 | migrations 1 and 2 apply, roll back and reapply |
+
+Test-first evidence: each gift test file was written before its module and first failed with "Cannot find module";
+the claim tests then failed on a stale cached head in the reconciler (fixed by reading the head uncached), and the
+outbox test failed on a bigint in a log field (fixed by logging strings).
