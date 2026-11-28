@@ -450,3 +450,8 @@ linked. Attestation stays "none"; the signed proof is what shows possession.
 
 **D-74 Discord threads.** A click inside a thread (types 10, 11, 12) whose parent, as named in the signed
 interaction, is the gift's channel counts as that channel. Every other channel and thread is still refused.
+
+**D-75 Corporate action status values.** The live Tokenized Stocks API answers `status` as the prefixed enum name
+(`CORPORATE_ACTION_STATUS_APPLIED`, seen on the SNDKc split on 28 Nov 2026). `fetchCorporateAction` maps the prefixed
+and the short forms of ANNOUNCED and APPLIED to the short form, which is what the keeper stores. Every other value,
+including `CORPORATE_ACTION_STATUS_UNSPECIFIED`, is still refused.

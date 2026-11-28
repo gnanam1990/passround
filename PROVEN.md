@@ -167,3 +167,11 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `GET /v1/tokenized-stocks/corporate-actions/4d449eba-…` | 0 | SNDKc, `multiplier_before` 1, `multiplier_after` 8, `applied_at` 2026-11-20T05:00:00Z; both tx hashes and block numbers match the events. Onchain `uiMultiplier` = `multiplier` = 8e18 and `effectiveAt` = 1795150800 (the same instant) |
 | `fetchCorporateAction(fetch, "4d449eba-…")` | error | throws `unknown corporate action status CORPORATE_ACTION_STATUS_APPLIED`: the live API prefixes the status. Open item in `INTEGRATION.md`, M02 |
 | `cast chain-id --rpc-url https://sepolia-sequencer.base.org` | 1 | HTTP 403 `rpc method is not allowed`: the sequencer refuses reads; to be checked by the first Sepolia send instead |
+
+## Fix — live corporate action status values (2026-11-28, D-75)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run packages/stocks/test/registry.test.ts` | 1, then 0 | written first and seen failing (`unknown corporate action status CORPORATE_ACTION_STATUS_APPLIED`); after the fix 8/8: `CORPORATE_ACTION_STATUS_APPLIED` and `CORPORATE_ACTION_STATUS_ANNOUNCED` map to `APPLIED` and `ANNOUNCED`; `CORPORATE_ACTION_STATUS_UNSPECIFIED`, a bare prefix, lowercase and a missing status are refused; the short forms still work |
+| `fetchCorporateAction(fetch, "4d449eba-…")` against the live API | 0 | status `APPLIED` (the SNDKc 8-for-1 split) |
+| `pnpm run ci` | 0 | Vitest 551, check:lift, forge, build |

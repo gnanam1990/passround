@@ -50,10 +50,11 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
   every page; NVDAc, TSLAc and AAPLc are found with 8 decimals. No owner action (read-only).
 - [x] **Multiplier against the chain.** With the RPC provider: `readMultiplier` for NVDAc matches
   `cast call <NVDAc> "uiMultiplier()(uint256)"`.
-- [ ] **Fix the corporate action status (found by the S8 run).** The live API answers
+- [x] **Fix the corporate action status (found by the S8 run).** The live API answers
   `status: "CORPORATE_ACTION_STATUS_APPLIED"`, but `fetchCorporateAction` in `packages/stocks/src/registry.ts` accepts
   only `ANNOUNCED` and `APPLIED`, so it throws on every real record. Code fix, test first (map the prefixed values);
   the keeper needs it before M09. Verify: the S8 run resolves the SNDKc action with no error.
+  Done 2026-11-28 (D-75): the live SNDKc action resolves as `APPLIED`.
 
 ## M03 — PassroundVault
 - [ ] **Mainnet owner address.** Owner chooses the vault owner for mainnet (a Safe multisig is recommended) and where the

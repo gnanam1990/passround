@@ -127,4 +127,26 @@ describe("corporate actions", () => {
     await expect(fetchCorporateAction(f, "c", { baseUrl: BASE })).rejects.toThrow(/status/);
     await expect(fetchCorporateAction(f, "../x", { baseUrl: BASE })).rejects.toThrow(/id/);
   });
+
+  it("accepts the live API's prefixed status values and still refuses unknown ones", async () => {
+    // The live API (28 Nov 2026, SNDKc split 4d449eba-…) answers "CORPORATE_ACTION_STATUS_APPLIED".
+    const f = fakeFetch({
+      [`${BASE}/corporate-actions/${UUID}`]: {
+        id: UUID,
+        symbol: "SNDKc",
+        status: "CORPORATE_ACTION_STATUS_APPLIED",
+        multiplier_before: 1,
+        multiplier_after: 8,
+      },
+      [`${BASE}/corporate-actions/a`]: { id: "a", status: "CORPORATE_ACTION_STATUS_ANNOUNCED" },
+      [`${BASE}/corporate-actions/u`]: { id: "u", status: "CORPORATE_ACTION_STATUS_UNSPECIFIED" },
+      [`${BASE}/corporate-actions/x`]: { id: "x", status: "CORPORATE_ACTION_STATUS_" },
+      [`${BASE}/corporate-actions/l`]: { id: "l", status: "applied" },
+      [`${BASE}/corporate-actions/n`]: { id: "n" },
+    });
+    expect(await fetchCorporateAction(f, UUID, { baseUrl: BASE })).toMatchObject({ id: UUID, status: "APPLIED" });
+    expect(await fetchCorporateAction(f, "a", { baseUrl: BASE })).toMatchObject({ status: "ANNOUNCED" });
+    for (const id of ["u", "x", "l", "n"])
+      await expect(fetchCorporateAction(f, id, { baseUrl: BASE })).rejects.toThrow(/status/);
+  });
 });

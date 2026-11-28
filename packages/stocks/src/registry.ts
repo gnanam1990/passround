@@ -189,7 +189,15 @@ export interface CorporateAction {
   raw: Record<string, unknown>;
 }
 
-/** `GET /corporate-actions/{id}`; only ANNOUNCED and APPLIED are accepted. */
+/** The API's status values: the live API sends the prefixed enum names; the short forms are accepted too. */
+const STATUS_VALUES: Readonly<Record<string, CorporateActionStatus>> = {
+  ANNOUNCED: "ANNOUNCED",
+  APPLIED: "APPLIED",
+  CORPORATE_ACTION_STATUS_ANNOUNCED: "ANNOUNCED",
+  CORPORATE_ACTION_STATUS_APPLIED: "APPLIED",
+};
+
+/** `GET /corporate-actions/{id}`; only ANNOUNCED and APPLIED (short or prefixed) are accepted. */
 export async function fetchCorporateAction(
   fetch: FetchLike,
   id: string,
@@ -198,8 +206,8 @@ export async function fetchCorporateAction(
   if (!/^[A-Za-z0-9-]{1,64}$/.test(id)) throw new Error("invalid corporate action id");
   const base = apiBase(opts.baseUrl ?? STOCKS_API_BASE);
   const body = (await getJson(fetch, `${base}/corporate-actions/${id}`)) as Record<string, unknown>;
-  const status = body.status;
-  if (status !== "ANNOUNCED" && status !== "APPLIED")
-    throw new Error(`unknown corporate action status ${String(status)}`);
+  const raw = body.status;
+  const status = typeof raw === "string" && Object.hasOwn(STATUS_VALUES, raw) ? STATUS_VALUES[raw] : undefined;
+  if (!status) throw new Error(`unknown corporate action status ${String(raw).slice(0, 64)}`);
   return { id, status, raw: body };
 }
