@@ -128,3 +128,8 @@ trusted when requests reach the server through Cloudflare, so M05 accepts it onl
 in the gitignored `.env`: `SEPOLIA_DEPLOYER_PRIVATE_KEY` (address `0x179bf809D16379BA3A6100C7936789f3310c953E`, Base
 Sepolia deploys and test relaying) and `MAINNET_SPIKE_PRIVATE_KEY` (address `0xD5fD89f11B45D313f5f81Bae72609B9b2BE61172`,
 the S1 SpikeVault only). Neither is the owner, deployer, relayer or signer key of the real mainnet deployment.
+
+**D-24 Code first, integration later (owner, 2026-11-28).** Modules M01–M08 merge when their code, local and fork tests
+and CI are green and every Definition of Done line that does not need the owner is met. Lines that need the owner or a
+live network move to `INTEGRATION.md`, grouped by module, with steps and checks. The integration phase starts by
+7 Dec 2026. Nothing is spent, deployed or signed up for before then.

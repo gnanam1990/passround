@@ -1,0 +1,44 @@
+# INTEGRATION.md — live runs deferred to the integration phase
+
+The owner's plan (2026-11-28): finish the code for M01–M08 first, with all local, contract, invariant, integration and
+fork tests green; then run everything that needs the owner or a live network here. **The integration phase starts by
+7 Dec 2026** so that M09 (mainnet) and M10 (submission by 11 Dec, 12:00 UTC) have time.
+
+Each item: what to do, the owner action, and how to verify. Tick an item only with evidence added to `PROVEN.md`.
+Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936789f3310c953E`, mainnet spike
+`0xD5fD89f11B45D313f5f81Bae72609B9b2BE61172` (keys only in the gitignored `.env`; DECISIONS.md D-23).
+
+## Shared owner setup (do once, first)
+- [ ] **Fund the Sepolia deployer** with about 0.05 ETH (https://portal.cdp.coinbase.com/onchain-tools/faucet, Base Sepolia).
+  Verify: `cast balance 0x179bf809D16379BA3A6100C7936789f3310c953E --rpc-url https://sepolia.base.org` > 0.
+- [ ] **Fund the mainnet spike address** with about USD 1 of ETH on Base. Verify with `cast balance … --rpc-url https://mainnet.base.org`.
+- [ ] **RPC provider** (CDP or Alchemy, Base mainnet and Base Sepolia). Owner creates the account and puts the URLs in
+  `.env` as `BASE_RPC_URL` and `BASE_SEPOLIA_RPC_URL`. Verify: `cast logs --from-block <latest-1000> --address <NVDAc>`
+  returns without HTTP 429.
+- [ ] **Builder Code**: owner registers Passround at dashboard.base.org (Settings → Project Settings → Builder Code) and
+  sets `BUILDER_CODE=bc_…` in `.env`.
+- [ ] **Telegram test bot**: owner creates it in BotFather, sets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` in
+  `.env`, and makes a private test group with the bot in it.
+- [ ] **Cloudflare** in front of the app's domain (S6 decision D-22), so requests carry `CF-IPCountry`.
+
+## M01 — spikes (code-level evidence merged in PR #2; docs/SPIKES.md)
+- [ ] **S1 on mainnet.** Owner buys about USD 2 of one stock (NVDAc suggested) and sends it to a test address they control.
+  Steps: deploy the fork test's `SpikeVault` with the mainnet spike key (owner approves the deploy and both transactions);
+  the holder approves the vault; the vault pulls 0.001 share (`transferFromWithMemo`) and pushes it back
+  (`transferWithMemo`). Verify: both transactions succeed on BaseScan; the vault's balance returns to 0.
+  If it fails: fallback F2 (claim first, send second) per `00-context/05-feasibility-and-gaps.md`; update PRD and README.
+- [ ] **S2 on Base Sepolia.** Deploy the passkey factory and sponsor paymaster with the Sepolia deployer, fund the
+  paymaster deposit, and relay one passkey user op through `EntryPoint.handleOps`. Verify: the `UserOperationEvent` has
+  `success = true` and the paymaster paid (no ETH in the account).
+- [ ] **S3 on Base Sepolia.** Create an 8-decimal B20 Asset through the factory `0xB20f…0000` with the Sepolia deployer;
+  set a UI multiplier. Verify: `decimals() = 8`, `uiMultiplier()` reads back, and `isB20` is true.
+- [ ] **S4 on a phone.** With the test bot: post a gift card with URL buttons in the test group; tapping opens the web
+  claim page in the browser (no Mini App, D-14). Verify on the owner's phone; screenshot in `PROVEN.md`.
+- [ ] **S5 on Base Sepolia.** One user op with the real Builder Code suffix in `callData`. Verify: the suffix decodes from
+  the mined transaction, and the attribution shows on the Base dashboard.
+- [ ] **S6.** With Cloudflare set up, one request to the app shows the country code from `CF-IPCountry`, and the server
+  log has no IP address.
+- [ ] **S8 events.** With the RPC provider: read recent `Announcement` events on SNDKc (topic `0xccebf821…13f7`), resolve
+  one with `GET /v1/tokenized-stocks/corporate-actions/{id}`, and check it matches the onchain multiplier.
+- [ ] **S7 Discord.** Owner reads https://support-dev.discord.com/hc/articles/8563934450327 and the Monetization Policy in
+  a browser and decides yes or no for the Discord adapter (D-15).
