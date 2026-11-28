@@ -467,3 +467,15 @@ M04-M06 runs (no sends, 28 Nov 2026): deploy 8.75M gas (forge dry-run on Base Se
 0.011 gwei plus 0.000003 ETH L1 data fee); scripted gift run 4.18M gas (local chain); the S3 asset 255,555 gas
 (`eth_call` estimate of `createB20`). With a 0.0003 ETH paymaster deposit and 0.0003 ETH for the relayer, the total is about 0.0008 ETH, so
 the deployer is funded with 0.002 ETH.
+
+**D-77 Gifts-only server.** The API kept the lifted payment stack's start-up rules: its preflight required a
+ClaimVault, a recipient binding registry, a matching tenant commitment and a payment policy, none of which the Base
+deployment (`DeployBase`) has, so the server could not start on Base Sepolia. When `GIFT_VAULT_ADDRESS` is set and
+both `CLAIM_VAULT_ADDRESS` and `BINDING_REGISTRY_ADDRESS` are empty, the server is gifts-only (`payments: false`):
+`USDC_ADDRESS`, `ASSET_SYMBOL` and `BINDING_SIGNER_KEY_REF` become optional; the old payment preflight, workers,
+lifecycle jobs and pages/API are not run or served; the Telegram webhook hands messages only to the gift bot. Setting
+one of the two old addresses without the other is refused. The gift checks stay required: chain id, EntryPoint,
+factory (code and EntryPoint), gift vault code, paymaster code, owner = relayer, EntryPoint deposit, relayer as
+bundler, gas caps, the gift vault as a sponsored call target, schema, tenant ACTIVE and relayer gas. A fresh database
+is set up with `pnpm exec tsx --env-file=.env apps/api/scripts/setup-tenant.ts` (migrations, the tenant, and a Telegram
+adapter account whose id is the webhook path; safe to run again). The old ClaimVault and registry are not deployed.

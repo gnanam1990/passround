@@ -102,7 +102,9 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Server env for gifts.** Set `GIFT_VAULT_ADDRESS`, `GIFT_ASSETS`, `GIFT_VAULT_START_BLOCK` (from
   `deployments/base-sepolia.json`), `COMPLIANCE_SIGNER_KEY_REF`, `IDENTITY_SALT` (32 random bytes), `GIFT_INTERNAL_TOKEN`,
   `PUBLIC_BASE_URL`, `COUNTRY_SIGNAL_SOURCE=cloudflare` and `EDGE_SHARED_SECRET`, plus a Cloudflare transform rule that
-  adds `x-passround-edge: <EDGE_SHARED_SECRET>` to every request to the origin. Verify: the server starts and
+  adds `x-passround-edge: <EDGE_SHARED_SECRET>` to every request to the origin. Leave `CLAIM_VAULT_ADDRESS` and
+  `BINDING_REGISTRY_ADDRESS` empty (gifts-only server, D-77) and set up the database once with
+  `pnpm exec tsx --env-file=.env apps/api/scripts/setup-tenant.ts`. Verify: the server starts and
   `GET /v1/public/stats` answers with `ok: true`.
 - [ ] **Tagged Sepolia run.** With the server on Base Sepolia and the M06 Telegram adapter: one gift drafted from chat,
   approved, claimed by a second account, one slot declined, one refunded after expiry. Verify: the five transaction
