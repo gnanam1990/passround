@@ -7,3 +7,5 @@ export * from "./sender.ts";
 export * from "./ratelimit.ts";
 export * from "./adapter.ts";
 export * from "./simulator.ts";
+export * from "./gift-bot.ts";
+export * from "./gift-text.ts";

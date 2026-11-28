@@ -40,6 +40,8 @@ export interface DraftInput {
   message?: string;
   notBefore?: string;
   expiresInDays?: number;
+  /** The sender's display name, shown on group gift cards (from the chat platform, at most 64 characters). */
+  senderName?: string;
 }
 
 export interface DraftResult {
@@ -193,8 +195,9 @@ export async function createGiftDraft(d: GiftDeps, input: DraftInput): Promise<D
   await withTenantTx(d.pool, d.tenantId, async (c) => {
     await c.query(
       `INSERT INTO gifts (tenant_id, gift_id, gift_code, sender_account, asset, asset_symbol, amount_per_slot_raw,
-         slots, not_before, expires_at, audience_kind, audience_commitment, message, channel, chat_ref, salt, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'DRAFT')`,
+         slots, not_before, expires_at, audience_kind, audience_commitment, message, channel, chat_ref, salt, status,
+         sender_ref, sender_name)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'DRAFT',$17,$18)`,
       [
         d.tenantId,
         id,
@@ -212,6 +215,8 @@ export async function createGiftDraft(d: GiftDeps, input: DraftInput): Promise<D
         input.channel.toUpperCase(),
         input.chatRef ?? null,
         salt,
+        input.senderIdentity,
+        input.senderName ? [...input.senderName].slice(0, 64).join("") : null,
       ],
     );
     await c.query(

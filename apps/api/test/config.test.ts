@@ -151,3 +151,20 @@ describe("gift settings", () => {
     expect(JSON.stringify(p)).not.toContain(env.TEST_RELAYER_KEY!.slice(2));
   });
 });
+
+describe("claim principal header (M06)", () => {
+  it("accepts only a token signed for the gift in the path", async () => {
+    const { headerPrincipal } = await import("../src/gift-runtime.ts");
+    const { signClaimPrincipal } = await import("@passround/gifts");
+    const key = `0x${"3c".repeat(32)}` as const;
+    const giftId = `0x${"ab".repeat(32)}` as const;
+    const token = signClaimPrincipal(key, giftId, { channel: "telegram", platformUserId: "42", chatRef: "-1" }, 60);
+    const resolve = headerPrincipal(key);
+    const req = (t: string | undefined, id: string) =>
+      ({ headers: t ? { "passround-claim": t } : {}, params: { giftId: id } }) as never;
+    expect(await resolve(req(token, giftId))).toEqual({ channel: "telegram", platformUserId: "42", chatRef: "-1" });
+    expect(await resolve(req(token, `0x${"cd".repeat(32)}`))).toBeNull();
+    expect(await resolve(req(undefined, giftId))).toBeNull();
+    expect(await resolve(req(`${token}x`, giftId))).toBeNull();
+  });
+});

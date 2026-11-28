@@ -85,6 +85,8 @@ export interface TelegramAdapterDeps {
    * told there. Failures are ignored: it never changes the reply.
    */
   onPrivateChat?: (userId: number, chatId: number) => Promise<void>;
+  /** M06: stock gifts (/give, /gifts, /holdings, /help and claim links); it answers first when present. */
+  giftBot?: { handleMessage(m: TgMessage): Promise<boolean> };
 }
 
 const PAYMENT_TTL_SECONDS = 24 * 3600;
@@ -228,6 +230,7 @@ export class TelegramAdapter {
     const m = update.message;
     if (!m || !m.from || m.from.is_bot) return { kind: "IGNORED", reason: "no human sender" };
     if (m.migrate_to_chat_id) return { kind: "IGNORED", reason: "chat migrated" };
+    if (this.deps.giftBot && (await this.deps.giftBot.handleMessage(m))) return { kind: "REPLIED", command: "gift" };
     const cmd = parseCommand(m.text, this.deps.botUsername);
     if (cmd.kind === "IGNORED") return { kind: "IGNORED", reason: "not a command" };
     // DR-0021: keyed on the user alone, so joining many groups does not multiply one person's allowance.

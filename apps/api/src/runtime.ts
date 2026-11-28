@@ -41,7 +41,7 @@ import {
   type BindingDeps,
 } from "@passround/policy";
 import { OutboxDispatcher } from "@passround/reconciliation";
-import { BotApiClient, TelegramChannelSender } from "@passround/telegram";
+import { botApiGiftApi, BotApiClient, GiftBot, TelegramChannelSender, TokenBucket } from "@passround/telegram";
 import { loadMigrations } from "@passround/infra/migrate";
 import { STOCK_DECIMALS } from "@passround/stocks";
 import type { RuntimeConfig } from "./config.ts";
@@ -195,6 +195,19 @@ export function buildRuntime(
         log,
       })
     : undefined;
+  // M06: the Telegram gift bot posts cards, hands out claim links and delivers gift notices.
+  if (gifts && config.telegram && config.gifts) {
+    const tg = config.telegram;
+    const giftBot = new GiftBot({
+      gifts: gifts.deps,
+      api: botApiGiftApi(new BotApiClient(tg.botToken, tg.apiBase)),
+      botUsername: tg.botUsername,
+      principalKey: config.gifts.principalKey,
+      limiter: new TokenBucket(5, 5 / 60),
+    });
+    gifts.setNoticeSender(giftBot.handleNotice);
+    gifts.telegramBot = giftBot as never;
+  }
   const cp: ControlPlane = {
     ...(gifts ? { gifts } : {}),
     pool,

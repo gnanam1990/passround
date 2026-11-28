@@ -16,11 +16,13 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import {
   cachedStats,
+  dbSenderDirectory,
   dispatchGiftNotices,
   purgeEligibility,
   reconcileAll,
   refundExpiredGifts,
   StockCatalog,
+  verifyClaimPrincipal,
   type AssetDirectory,
   type AssetEntry,
   type ClaimPrincipal,
@@ -119,6 +121,22 @@ export interface GiftRuntime {
   routes: GiftRouteContext;
   /** One worker tick: reconcile, expiry refunds, notices, privacy purge. Every step runs; errors are collected. */
   work(): Promise<void>;
+  /** The chat adapter (M06) sets where notices go. */
+  setNoticeSender(send: (n: GiftNotice) => Promise<void>): void;
+  /** M06: the Telegram gift bot, when Telegram is configured (the webhook route hands it gift commands). */
+  telegramBot?: { handleMessage(m: never): Promise<boolean> };
+}
+
+/** The claim page sends the chat adapter's principal token in this header. */
+export const CLAIM_PRINCIPAL_HEADER = "passround-claim";
+
+export function headerPrincipal(key: Hex) {
+  return async (req: FastifyRequest): Promise<ClaimPrincipal | null> => {
+    const token = req.headers[CLAIM_PRINCIPAL_HEADER];
+    const giftId = (req.params as { giftId?: string } | undefined)?.giftId;
+    if (typeof token !== "string" || typeof giftId !== "string" || !/^0x[0-9a-f]{64}$/.test(giftId)) return null;
+    return verifyClaimPrincipal(key, giftId as Hex, token);
+  };
 }
 
 export function buildGiftRuntime(i: GiftRuntimeInput): GiftRuntime {
@@ -137,7 +155,7 @@ export function buildGiftRuntime(i: GiftRuntimeInput): GiftRuntime {
     compliance: privateKeyToAccount(i.config.complianceKey),
     addresses: { ...i.addresses, vault: i.config.vault },
     assets: assetDirectory(entries),
-    senders: i.senders ?? { accountFor: async () => null },
+    senders: i.senders ?? dbSenderDirectory({ pool: i.pool, tenantId: i.tenantId }),
     identitySalt: i.config.identitySalt,
     challengeKey: i.config.challengeKey,
     builderCode: i.builderCode,
@@ -152,16 +170,20 @@ export function buildGiftRuntime(i: GiftRuntimeInput): GiftRuntime {
   const routes: GiftRouteContext = {
     deps,
     internalToken: i.config.internalToken,
-    principal: i.principal ?? (async () => null),
+    principal: i.principal ?? headerPrincipal(i.config.principalKey),
     countrySignal: i.config.countrySignal,
     edgeSecret: i.config.edgeSecret,
     stats: cachedStats(deps, { fromBlock: i.config.startBlock, explorer: i.explorer }),
     catalog,
   };
   const confirmations = i.local ? 0n : 2n;
+  let sendNotice = i.sendNotice;
   return {
     deps,
     routes,
+    setNoticeSender(send) {
+      sendNotice = send;
+    },
     async work() {
       const errors: unknown[] = [];
       const step = async (fn: () => Promise<unknown>) => {
@@ -173,7 +195,7 @@ export function buildGiftRuntime(i: GiftRuntimeInput): GiftRuntime {
       };
       await step(() => reconcileAll(deps, { startBlock: i.config.startBlock, confirmations }));
       await step(() => refundExpiredGifts(deps));
-      if (i.sendNotice) await step(() => dispatchGiftNotices(deps, i.sendNotice!));
+      if (sendNotice) await step(() => dispatchGiftNotices(deps, sendNotice!));
       await step(() => purgeEligibility(deps));
       if (!i.local && Date.now() - catalogAt > 86_400_000)
         await step(async () => {

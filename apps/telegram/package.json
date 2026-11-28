@@ -8,9 +8,12 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@passround/chain": "workspace:*",
     "@passround/domain": "workspace:*",
+    "@passround/gifts": "workspace:*",
     "@passround/policy": "workspace:*",
     "@passround/reconciliation": "workspace:*",
+    "@passround/stocks": "workspace:*",
     "pg": "8.23.1",
     "viem": "2.57.18"
   }

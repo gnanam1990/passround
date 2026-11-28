@@ -89,3 +89,10 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Tagged Sepolia run.** With the server on Base Sepolia and the M06 Telegram adapter: one gift drafted from chat,
   approved, claimed by a second account, one slot declined, one refunded after expiry. Verify: the five transaction
   hashes open on sepolia.basescan.org and are copied into `PROVEN.md`; `/v1/public/stats` counts them.
+
+## M06 — Telegram
+- [ ] **Bot (owner, BotFather).** Create the bot, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` and the webhook secret
+  in the host env, and register the webhook.
+- [ ] **Scripted group run on Base Sepolia.** In a test group: a 3-slot group gift, 2 claims from two accounts, 1
+  "Send it back", 1 expiry refund. Verify: the card ends at "All slots are taken or returned", the sender gets two DMs,
+  and the hashes go into `PROVEN.md`. Screenshots without personal data go in `docs/evidence-public/`.

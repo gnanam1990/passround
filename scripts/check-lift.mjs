@@ -17,7 +17,7 @@ const FORBIDDEN = [["arc", "relay"].join(""), ["5042", "002"].join(""), ["rpc", 
 const STRING_ALLOWED = [(p) => p === "LIFTED.md", (p) => p.startsWith("docs/build-pack/")];
 
 /** Paths under docs/ that belong to this repo (folders end in /). Everything else under docs/ is never_copy. */
-const DOCS_ALLOWED = ["docs/build-pack/", "docs/posts/", "docs/SPIKES.md"];
+const DOCS_ALLOWED = ["docs/build-pack/", "docs/posts/", "docs/evidence-public/", "docs/SPIKES.md"];
 
 export function forbiddenStrings() {
   return [...FORBIDDEN];
