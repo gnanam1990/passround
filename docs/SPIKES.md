@@ -2,7 +2,7 @@
 
 Each spike: question, what was run, result, evidence, decision. Read-only chain calls used the public RPCs
 (`https://mainnet.base.org`, `https://sepolia.base.org`) with the pinned `cast`/`forge` 1.9.0 on 2026-11-28 (mainnet
-block ≈ 63,249,053). **Status:** DONE = answered; PARTIAL = the offline half is proven and a [HUMAN] step is pending.
+block ≈ 63,249,053). **Status:** DONE = answered; PARTIAL = the code-level half is proven; the live half is in `INTEGRATION.md` (D-24).
 
 ## S1 — Can a vault contract hold and move a real stock token? — PARTIAL (strong yes)
 - **Run:** for NVDAc `0xb200…108C`, TSLAc `0xb200…cD0`, AAPLc `0xb200…1fb`: `policyId(scope)` for the sender, receiver
