@@ -3,7 +3,7 @@
 // TODO(M05/M06): history and activity become gifts and slots in stock units.
 import { getAddress, type Address, type Hex } from "viem";
 import { bufToHex, hexToBuf, type Tx } from "./db.ts";
-import { decimalUsdc } from "./requests.ts";
+import { formatAsset, type AssetUnits } from "./money.ts";
 import { displayUsername } from "./usernames.ts";
 
 // ------------------------------------------------------------------ history
@@ -36,7 +36,13 @@ const DONE: Record<string, string> = {
 const RECEIVED_STATES = ["CONFIRMED", "CLAIMED", "CLAIMABLE", "RESERVED", "RELEASABLE", "RELEASED"];
 
 /** The wallet's last payments, newest first, as short chat lines (sent, and received once funded). */
-export async function historyLines(c: Tx, tenantId: string, account: Address, limit = 5): Promise<string[]> {
+export async function historyLines(
+  c: Tx,
+  tenantId: string,
+  account: Address,
+  asset: AssetUnits,
+  limit = 5,
+): Promise<string[]> {
   const me = hexToBuf(getAddress(account));
   const r = await c.query<{
     sender_wallet: Buffer;
@@ -67,7 +73,7 @@ export async function historyLines(c: Tx, tenantId: string, account: Address, li
   for (const x of r.rows) {
     const sent = x.sender_wallet.equals(me);
     const who = await nameOf(sent ? x.recipient_wallet : x.sender_wallet);
-    const amt = `${decimalUsdc(BigInt(x.amount_minor))} USDC`;
+    const amt = formatAsset(BigInt(x.amount_minor), asset);
     const day = x.created_at.toISOString().slice(0, 10);
     lines.push(`${day} ${sent ? "Sent" : "Received"} ${amt} ${sent ? "→" : "←"} ${who} · ${DONE[x.state] ?? x.state}`);
   }

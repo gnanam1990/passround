@@ -43,6 +43,11 @@
       "required": true
     },
     {
+      "name": "ASSET_SYMBOL",
+      "secret": false,
+      "required": true
+    },
+    {
       "name": "CLAIM_VAULT_ADDRESS",
       "secret": false,
       "required": true

@@ -36,7 +36,10 @@ export interface DeploymentConfig {
   chainId: bigint;
   vault: Address;
   bindingRegistry: Address;
+  /** The lifted single-asset field (M03 replaces it with the per-asset allowlist). */
   usdc: Address;
+  /** Symbol and decimals of that asset, for display and parsing. */
+  asset: import("./money.ts").AssetUnits;
   /**
    * Channel codes the configured vault accepts, read from `vault_channels` and checked onchain at startup
    * (DR-0010). Omitted means the V1 vault: Telegram and iMessage only.

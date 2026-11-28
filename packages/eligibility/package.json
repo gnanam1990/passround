@@ -1,0 +1,14 @@
+{
+  "name": "@passround/eligibility",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic eligibility rules and the EIP-712 claim ticket and verdict.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@passround/stocks": "workspace:*",
+    "viem": "2.57.18"
+  }
+}

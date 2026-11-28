@@ -1,0 +1,22 @@
+{
+  "chainId": 84532,
+  "claimTicketTypehash": "0xe9760574fc47a36b79809875e17796cdffa2db173b8383842160ed2cec23c104",
+  "domainSeparator": "0x42502083dc556da1bb42ab2b42b66afe5cb85da5fa5863c6a2ef5381be70a2f2",
+  "ineligibleVerdictTypehash": "0x2b335b14a6a078b196267c91dac85959a7d4933a17a3067bbe7d082b555588a6",
+  "ticketDigest": "0xce38f7dc0e5a64635bf11aa724667f3b24f26571a44fec1b03bf72c6df2f59f7",
+  "ticketGiftId": "0xf91b1fda225f00d170946611accc6609f5e7ea548dcad824388f4d5368872977",
+  "ticketIdentity": "0xcfa3c6b5d6018c31499910f14043a00a03b24a98eb9da748e51893230a4c5a37",
+  "ticketNonce": "0x9c6230254ac733f54ec47298f0a5ddaf93dc9efe6e05fb726dcb6faf10ddece2",
+  "ticketRecipient": "0x2222222222222222222222222222222222222222",
+  "ticketSlot": 3,
+  "ticketStructHash": "0xeffe9ba86a0a11d34a4cbc97501dfb617b9831efb91034685b79d50ced9ba6ae",
+  "ticketValidUntil": 1795000600,
+  "verdictDigest": "0x80ca0393390a6e2cccf5b3604d2f04660e2315171d8b37984addc09e4d471888",
+  "verdictGiftId": "0xf91b1fda225f00d170946611accc6609f5e7ea548dcad824388f4d5368872977",
+  "verdictIdentity": "0xed1c8c1f83514b669049096936d31dc1b78a615541204ac932b619991356b567",
+  "verdictIssuedAt": 1795000000,
+  "verdictReason": "0x32583fbe1e54b12852c19d3e2faff05b9dc17e1311704525c76b7e37e89f10c8",
+  "verdictSlot": 4,
+  "verdictStructHash": "0xb05d70ec879b772c0130ccf105da3e3832b89991d6b5b3e5e64dd483dea288a6",
+  "verifyingContract": "0x1111111111111111111111111111111111111111"
+}

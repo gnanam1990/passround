@@ -23,6 +23,7 @@ export const DEPLOYMENT: DeploymentConfig = {
   vault: "0x1111111111111111111111111111111111111111",
   bindingRegistry: "0x2222222222222222222222222222222222222222",
   usdc: "0x3600000000000000000000000000000000000000",
+  asset: { symbol: "DEV", decimals: 8 },
 };
 
 export const POLICY_DIGEST: Hex = `0x${"5c".repeat(32)}`;

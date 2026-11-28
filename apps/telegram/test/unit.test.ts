@@ -121,9 +121,13 @@ describe("rendering and abuse control", () => {
       asset: "USDC",
       expiresAt: "0",
     };
-    expect(renderStatus(p, { group: false })).toMatch(/Checking[\s\S]*Do not pay again/);
-    expect(renderStatus(p, { group: true })).not.toMatch(/1\.5/); // groups get minimal projections
-    expect(renderStatus({ ...p, state: "SOMETHING_NEW" }, { group: false })).toMatch(/Unsupported state/);
+    expect(renderStatus(p, { group: false, asset: { symbol: "DEV", decimals: 8 } })).toMatch(
+      /Checking[\s\S]*Do not pay again/,
+    );
+    expect(renderStatus(p, { group: true, asset: { symbol: "DEV", decimals: 8 } })).not.toMatch(/1\.5/); // groups get minimal projections
+    expect(
+      renderStatus({ ...p, state: "SOMETHING_NEW" }, { group: false, asset: { symbol: "DEV", decimals: 8 } }),
+    ).toMatch(/Unsupported state/);
   });
 
   it("token bucket throttles bursts and refills over time", () => {

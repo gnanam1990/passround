@@ -41,6 +41,55 @@ library PassroundTypes {
         "PassroundOperation(uint32 version,uint256 chainId,address vault,address bindingRegistry,bytes32 tenantCommitment,bytes32 adapterAccountCommitment,bytes4 channelCode,bytes32 conversationHash,bytes32 sourceMessageIdHash,address sender,bytes32 recipientCommitment,uint64 recipientMappingVersion,address recipient,address asset,uint96 amount,bytes32 purposeDigest,uint8 mode,uint64 expiresAt,bytes32 nonce,bytes32 policyDigest)"
     );
 
+    // EIP-712 types signed by the compliance signer (02-TDD.md 3.1 and 6.3). Domain: name "Passround", version "1".
+    bytes32 internal constant EIP712_DOMAIN_TYPEHASH =
+        keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
+    bytes32 internal constant CLAIM_TICKET_TYPEHASH = keccak256(
+        "ClaimTicket(bytes32 giftId,uint16 slot,address recipient,bytes32 identity,uint64 validUntil,bytes32 nonce)"
+    );
+    bytes32 internal constant INELIGIBLE_VERDICT_TYPEHASH =
+        keccak256("IneligibleVerdict(bytes32 giftId,uint16 slot,bytes32 identity,bytes32 reason,uint64 issuedAt)");
+
+    struct ClaimTicket {
+        bytes32 giftId;
+        uint16 slot;
+        address recipient;
+        bytes32 identity;
+        uint64 validUntil;
+        bytes32 nonce;
+    }
+
+    struct IneligibleVerdict {
+        bytes32 giftId;
+        uint16 slot;
+        bytes32 identity;
+        bytes32 reason;
+        uint64 issuedAt;
+    }
+
+    function domainSeparator(uint256 chainId, address verifyingContract) internal pure returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                EIP712_DOMAIN_TYPEHASH, keccak256(bytes("Passround")), keccak256(bytes("1")), chainId, verifyingContract
+            )
+        );
+    }
+
+    function hashClaimTicket(ClaimTicket memory t) internal pure returns (bytes32) {
+        return
+            keccak256(
+                abi.encode(CLAIM_TICKET_TYPEHASH, t.giftId, t.slot, t.recipient, t.identity, t.validUntil, t.nonce)
+            );
+    }
+
+    function hashIneligibleVerdict(IneligibleVerdict memory v) internal pure returns (bytes32) {
+        return keccak256(abi.encode(INELIGIBLE_VERDICT_TYPEHASH, v.giftId, v.slot, v.identity, v.reason, v.issuedAt));
+    }
+
+    function typedDigest(bytes32 separator, bytes32 structHash) internal pure returns (bytes32) {
+        return keccak256(abi.encodePacked("\x19\x01", separator, structHash));
+    }
+
     /// @notice The frozen V1 channel set (ClaimVault). Unchanged by DR-0010.
     function isSupportedChannel(bytes4 code) internal pure returns (bool) {
         return code == CHANNEL_TELEGRAM || code == CHANNEL_IMESSAGE;

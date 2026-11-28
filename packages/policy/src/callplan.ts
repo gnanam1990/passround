@@ -15,7 +15,7 @@ import { ClaimVaultArtifact, decodeAccountCalls, encodeExecuteBatch, type Call }
 import {
   computeOperationDigest,
   DomainError,
-  formatUnits,
+  formatAsset,
   type DeploymentConfig,
   type IntentRecord,
   type OperationTerms,
@@ -101,7 +101,7 @@ export interface ReviewSummary {
   recipientMappingVersion: string;
   amountMinor: string;
   amountDisplay: string;
-  asset: "USDC";
+  asset: string;
   assetAddress: Address;
   chainId: string;
   vault: Address;
@@ -190,8 +190,8 @@ export function decodeReview(callData: Hex, deployment: DeploymentConfig, intent
     recipientCommitment: terms.recipientCommitment,
     recipientMappingVersion: terms.recipientMappingVersion.toString(),
     amountMinor: terms.amount.toString(),
-    amountDisplay: `${formatUnits(terms.amount)} USDC`,
-    asset: "USDC",
+    amountDisplay: formatAsset(terms.amount, deployment.asset),
+    asset: deployment.asset.symbol,
     assetAddress: getAddress(terms.asset),
     chainId: terms.chainId.toString(),
     vault: getAddress(terms.vault),
@@ -228,8 +228,8 @@ function decodeTransferReview(callData: Hex, deployment: DeploymentConfig, inten
     recipientCommitment: t.recipientCommitment,
     recipientMappingVersion: "0",
     amountMinor: t.amount.toString(),
-    amountDisplay: `${formatUnits(t.amount)} USDC`,
-    asset: "USDC",
+    amountDisplay: formatAsset(t.amount, deployment.asset),
+    asset: deployment.asset.symbol,
     assetAddress: getAddress(t.asset),
     chainId: t.chainId.toString(),
     vault: getAddress(t.vault),

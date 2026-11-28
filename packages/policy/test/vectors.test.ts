@@ -101,6 +101,7 @@ describe("golden approval envelope vectors", () => {
         vault: dv.terms.vault,
         bindingRegistry: dv.terms.bindingRegistry,
         usdc: dv.terms.asset,
+        asset: { symbol: "DEV", decimals: 8 },
       });
       expect(review.operationDigest).toBe(v.operationDigest);
     }

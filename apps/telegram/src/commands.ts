@@ -12,7 +12,7 @@ export type Command =
       provenance: "EXPLICIT_COMMAND" | "MODEL_PREFILL";
     }
   | { kind: "REQUEST"; payerAlias: string; amountMinor: string; purpose: string }
-  /** DR-0013: the raw `split …` text, parsed by @passround/domain parseRequestText. */
+  /** The lifted `/split` (answered with a pointer to /give until M06). */
   | { kind: "SPLIT"; text: string }
   /** DR-0014: the wallet's last payments. */
   | { kind: "HISTORY" }

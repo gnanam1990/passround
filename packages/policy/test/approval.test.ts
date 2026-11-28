@@ -70,7 +70,7 @@ describe("T-003 approval digest matches displayed fields", () => {
       sender: w.sender.account,
       recipient: bob.account,
       amountMinor: "25000000",
-      amountDisplay: "25 USDC",
+      amountDisplay: "0.25 DEV", // 25000000 raw units at 8 decimals
       feeMinor: "0",
       recipientMappingVersion: "1",
       operationDigest: intent.operationDigest,

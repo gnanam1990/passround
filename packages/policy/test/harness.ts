@@ -118,6 +118,7 @@ export async function buildWorld(opts: { caps?: Parameters<typeof deployLocalSta
     vault: stack.addresses.vault,
     bindingRegistry: stack.addresses.registry,
     usdc: stack.addresses.usdc,
+    asset: { symbol: "DEV", decimals: 8 },
     entryPoint: stack.addresses.entryPoint,
     paymaster: stack.addresses.paymaster,
   };

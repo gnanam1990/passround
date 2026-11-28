@@ -26,6 +26,8 @@ export interface RuntimeConfig {
     /** DR-0008 small-payment allowance; null disables it. */
     allowanceSpender: Address | null;
   };
+  /** Symbol of the deployment's asset (M02: one asset; M03 adds the per-asset allowlist). Decimals are always 8. */
+  assetSymbol: string;
   sponsorship: boolean;
   gas: GasPolicy;
   /** Arc: native gas is the same USDC balance. */
@@ -141,6 +143,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
   const network = baseNetwork(chainId);
   if (remote && network && entryPoint && entryPoint !== network.entryPoint)
     problems.push(`ENTRYPOINT_ADDRESS must be the canonical EntryPoint v0.8 ${network.entryPoint}`);
+  const assetSymbol = need("ASSET_SYMBOL");
+  if (assetSymbol && !/^[A-Za-z0-9.]{1,16}$/.test(assetSymbol))
+    problems.push("ASSET_SYMBOL must be 1-16 letters, digits or dots");
   const vault = addr("CLAIM_VAULT_ADDRESS");
   const registry = addr("BINDING_REGISTRY_ADDRESS");
   const factory = addr("ACCOUNT_FACTORY_ADDRESS");
@@ -319,6 +324,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
       paymaster,
       allowanceSpender,
     },
+    assetSymbol,
     sponsorship,
     gas,
     // Base gas is ETH and is always sponsored; never charge gas in the asset.

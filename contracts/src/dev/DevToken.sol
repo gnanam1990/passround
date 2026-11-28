@@ -4,8 +4,8 @@ pragma solidity 0.8.30;
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 /// @title DevToken — LOCAL DEVELOPMENT token for tests and the local chain. Never deployed to a real network.
-/// @notice Stands in for the asset the lifted vault was written against (6 decimals) so the lifted tests keep
-///         running. M02/M03 replace it with `MockB20` (8 decimals, multiplier, policy and pause hooks).
+/// @notice An 8-decimal stand-in for a stock token in the lifted tests and the local chain. M03 adds `MockB20`
+///         (multiplier, policy and pause hooks) for the gift vault.
 contract DevToken is ERC20 {
     address public immutable minter;
 
@@ -14,7 +14,7 @@ contract DevToken is ERC20 {
     }
 
     function decimals() public pure override returns (uint8) {
-        return 6;
+        return 8;
     }
 
     function mint(address to, uint256 amount) external {
