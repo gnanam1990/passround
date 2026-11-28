@@ -121,3 +121,14 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run apps/api/test/gift-routes.test.ts` | 0 | 15 (2 new): browser-shaped assertions accepted for approve and claim; the receiver's key comes from the linked account; no linked account answers `NO_PASSKEY`; malformed browser assertions are refused |
 | `vitest run apps/api/test/gift-pages.test.ts` | 0 | 3: every gift page gets its own nonce, the SPA CSP, no-store and no-referrer; malformed ids 404; without a built app `/` redirects to `/me` |
 | `pnpm run ci` | 0 | verify, format, lint, typecheck, Vitest 529, check:lift, forge, build |
+
+## M07b — Account pages (2026-11-28, Playwright against a mocked API; anvil + Postgres for the services)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run packages/gifts/test/web.test.ts` | 0 | 3: link a passkey once (same key again is fine, a second key is `ALREADY_LINKED`), forged/expired link tokens, wrong challenge or origin refused; sign-in is single use, an unknown credential is `NO_PASSKEY`; holdings read on chain; a web link gift is drafted, approved and listed with per-slot states |
+| `vitest run apps/api/test/web-routes.test.ts` | 0 | 2: the cookie is HttpOnly, Secure, SameSite=Strict, 30 minutes; POSTs without the site Origin get 403; holdings and gifts need the session; a forged cookie gets 401; session + link secret make the claim principal; sign-out clears the cookie |
+| `vitest run apps/telegram/test/gift-bot.test.ts` | 0 | 5 (1 new): `/setup` DMs a valid personal link in a private chat and points group users to the private chat; an unlinked sender is told to send `/setup` |
+| `vitest run apps/api/test/modules-load.test.ts` | 0 | 1: `pages.ts`, `me-routes.ts` and `server.ts` load from a clean checkout (no untracked `me.js`) |
+| `pnpm test:web` | 0 | 46 on desktop and Pixel 7, 16 of them new: setup link (registration sent, token removed, expired and already-linked messages), sign-in then holdings with copy and QR, empty holdings, give sheet preview (split and remainder, 140 counter, over-balance refused, server cap shown), the sender's per-slot list, a link gift claimed after signing in on the page; axe, 360 px and banned phrases on each |
+| `pnpm run ci` | 0 | Vitest 536, check:lift, forge, build |

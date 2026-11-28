@@ -10,6 +10,7 @@ import {
   giftCards,
   giftForChat,
   GiftError,
+  linkToken,
   openGiftsOfSender,
   saveGiftCard,
   signClaimPrincipal,
@@ -54,7 +55,7 @@ const WAD = 10n ** 18n;
 
 const ERRORS: Partial<Record<string, string>> = {
   UNKNOWN_TICKER: "I don't know that stock. Try one listed at /help.",
-  UNKNOWN_SENDER: "Set up your Passround account first, then try again.",
+  UNKNOWN_SENDER: "Set up your Passround account first: send me /setup in a private chat, then try again.",
   AMOUNT_TOO_SMALL: "That amount is too small to split into that many slots.",
   CAP_EXCEEDED: "That gift is above today's limits. Try a smaller amount.",
   ASSET_DISABLED: "This stock can't be gifted right now.",
@@ -88,6 +89,9 @@ export class GiftBot {
       case "holdings":
         await this.holdings(m);
         return true;
+      case "setup":
+        await this.setup(m);
+        return true;
       case "help":
         await this.deps.api.send(String(m.chat.id), GIFT_HELP_TEXT);
         return true;
@@ -100,6 +104,19 @@ export class GiftBot {
       default:
         return false;
     }
+  }
+
+  /** M07b: a personal, 15-minute link to create a passkey and link it to this Telegram user. */
+  private async setup(m: GiftMessage): Promise<void> {
+    if (m.chat.type !== "private") {
+      await this.deps.api.send(String(m.chat.id), "Send me /setup in a private chat to set up your passkey.");
+      return;
+    }
+    const me = String(m.from!.id);
+    const url = `${this.deps.gifts.publicBaseUrl}/link#t=${linkToken(this.deps.gifts, "telegram", me)}`;
+    await this.deps.api.send(me, "Set up your Passround passkey. The link works for you only, for 15 minutes.", [
+      [{ text: "Set up your passkey", url }],
+    ]);
   }
 
   private async give(m: GiftMessage): Promise<void> {
@@ -185,9 +202,13 @@ export class GiftBot {
       CLAIM_LINK_TTL_S,
     );
     const url = `${this.deps.gifts.publicBaseUrl}/g/${g.giftCode}#p=${token}`;
-    await this.deps.api.send(me, "Here is your gift. The link works for you only, for 15 minutes.", [
-      [{ text: "Open your gift", url }],
-    ]);
+    const buttons: InlineButton[][] = [[{ text: "Open your gift", url }]];
+    // A first-time receiver needs a passkey before the claim page can finish.
+    if (!(await this.deps.gifts.senders.accountFor("telegram", me))) {
+      const setup = `${this.deps.gifts.publicBaseUrl}/link#t=${linkToken(this.deps.gifts, "telegram", me)}`;
+      buttons.push([{ text: "First time? Set up your passkey", url: setup }]);
+    }
+    await this.deps.api.send(me, "Here is your gift. The link works for you only, for 15 minutes.", buttons);
   }
 
   private async myGifts(m: GiftMessage): Promise<void> {

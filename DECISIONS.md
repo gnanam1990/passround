@@ -356,3 +356,42 @@ every page for the banned phrases, serious axe violations and sideways scroll at
 
 **D-57 Split of M07.** This change covers the public pages. Sign in, Holdings (shares, address, QR), the Give sheet,
 the group admin view and the chat-to-passkey setup page that fills `gift_accounts` follow as M07b, before M08.
+
+## M07b — Account pages: passkey setup, sign-in, holdings, give sheet (2026-11-28)
+
+**D-58 Setup link from the bot.** `/setup` in a private chat DMs a personal link (`/link#t=<token>`, HMAC-signed,
+15 minutes). A claim DM to someone without a passkey adds the same link. The page creates a passkey (ES256,
+discoverable, user verification required, attestation "none") over a challenge that is the token's hash, and the API
+binds it to that chat user in `gift_accounts` with its credential id (migration 0004). The first passkey wins: the
+same one again is accepted, a different one answers 409 `ALREADY_LINKED` (replacing a lost passkey is a support step).
+
+**D-59 Web sessions.** Sign-in uses a single-use, 5-minute challenge and a discoverable passkey; the API finds the
+account by credential id, verifies the assertion and sets `pr_web` (HttpOnly, Secure, SameSite=Strict, 30 minutes).
+Every POST under `/v1/web/` needs the site's own Origin. Link, sign-in and session tokens are signed with the
+challenge key under different purposes, so one never works as another.
+
+**D-60 Holdings and the give sheet.** `/me` is now the holdings page (shares, the account address with copy and QR,
+"Give" per stock); the lifted USDC dashboard is no longer served there. The give sheet makes link gifts only (a web
+page cannot know a chat or a person; those stay `/give` in the chat). Its preview shows the per-slot split and the
+remainder that stays with the sender; amounts over the balance are refused before sending, and server caps are shown
+as the API words them.
+
+**D-61 Sender's admin view.** The holdings page lists the sender's 20 most recent gifts with each slot's state
+(open, claimed, returned). Claimer names are not stored, so they are not shown (the spec's "names as the platform
+shows them" would need storing names; left out on purpose).
+
+**D-62 Link gifts on the web.** The `#s=` secret is kept in memory and sent as the `passround-link` header. The claim
+principal is the signed-in web user plus that secret; a signed-out claimer signs in on the gift page and the claim
+continues.
+
+**D-63 The plain /me page is gone.** `pages.ts` read an untracked `web/me.js` at import, so the API server could not
+start from a clean checkout. The DR-0023 plain page and `/assets/me.js` are removed; `/me` without a built web app
+answers 503. A test imports `pages.ts`, `me-routes.ts` and `server.ts` to keep this from coming back.
+
+**D-64 Security review of M07b.** Fixed: `/v1/web/*` shares the per-client rate limit; holdings read balances in
+parallel; a sign-in challenge is marked used before any await; a credential id already linked to another user answers
+409; refusal reasons are logged, not returned; web tokens use their own key derived from the challenge key. Accepted
+for v0.1 and listed for M09 hardening: link tokens are reusable for their 15 minutes (a leaked setup link lets someone
+else link first; the victim then sees `ALREADY_LINKED` and asks support); sessions cannot be revoked before their 30
+minutes; registration (attestation "none") does not prove possession of the key, so a user could link someone else's
+public key to their own chat id. They could then see that account's holdings, but could never sign for it.

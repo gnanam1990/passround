@@ -267,3 +267,67 @@
   padding-left: 20px;
   margin: 0;
 }
+
+/* M07b account pages */
+.pr-input {
+  min-height: 44px;
+  border-radius: var(--pr-radius);
+  border: 1px solid var(--pr-ink-2);
+  padding: 0 12px;
+  font-size: 16px;
+  background: var(--pr-bg);
+  color: var(--pr-ink);
+  width: 100%;
+}
+.pr-holdings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.pr-amount {
+  font-family: var(--pr-mono);
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.pr-address {
+  display: block;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  font-size: 14px;
+}
+.pr-btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: #ffffff !important;
+}
+.pr-sheet {
+  border: 2px solid var(--pr-blue);
+  border-radius: var(--pr-radius);
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+}
+.pr-preview {
+  background: var(--pr-surface);
+  border-radius: var(--pr-radius);
+  padding: 12px 16px;
+}
+.pr-preview p {
+  margin: 0 0 6px;
+  font-family: var(--pr-mono);
+  overflow-wrap: anywhere;
+}
+.pr-gift-row {
+  border-top: 1px solid var(--pr-border);
+  padding-top: 10px;
+}
+.pr .qr-box {
+  justify-self: center;
+  background: #ffffff;
+  padding: 12px;
+  border-radius: var(--pr-radius);
+}

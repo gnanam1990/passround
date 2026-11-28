@@ -17,6 +17,7 @@ import {
   verifyClaimPrincipal,
   type GiftNotice,
 } from "@passround/gifts";
+import { linkChallenge } from "@passround/gifts";
 import { GiftBot, type GiftBotApi, type GiftMessage } from "../src/gift-bot.ts";
 import { TokenBucket } from "../src/ratelimit.ts";
 import { buildGiftWorld, type GiftWorld, type User } from "../../../packages/gifts/test/world.ts";
@@ -186,5 +187,18 @@ describe("/give in a group", () => {
     expect(await bot.handleMessage(msg(ALICE, "/start", ALICE))).toBe(false);
     expect(await bot.handleMessage(msg(ALICE, "hello"))).toBe(false);
     expect(await bot.handleMessage(msg(ALICE, "/help"))).toBe(true);
+  });
+});
+
+describe("/setup: link a Telegram user to a passkey (M07b)", () => {
+  it("DMs a personal setup link in a private chat and points group users to the private chat", async () => {
+    await bot.handleMessage(msg(4321, "/setup", 4321));
+    const url = last(4321)!.buttons![0]![0]!.url!;
+    expect(url.startsWith(`${w.deps.publicBaseUrl}/link#t=`)).toBe(true);
+    expect(linkChallenge(w.deps, url.split("#t=")[1]!)).toMatch(/^0x[0-9a-f]{64}$/);
+    await bot.handleMessage(msg(4321, "/setup"));
+    expect(last(GROUP)!.html).toContain("private chat");
+    await bot.handleMessage(msg(9999, "/give 1 DEV to this group 3 slots"));
+    expect(last(GROUP)!.html).toContain("/setup");
   });
 });

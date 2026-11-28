@@ -3,11 +3,13 @@
 // show the risk notice.
 import { useEffect, useMemo, useState } from "react";
 import "./gifts.css";
+import { Banner, Risk, Shell } from "./ui.tsx";
+import { HoldingsPage, LinkPage, signIn } from "./account.tsx";
 import {
   ApiError,
   call,
+  hasLinkSecret,
   passkeySign,
-  RISK_NOTICE,
   shares,
   takePrincipal,
   type GiftCardData,
@@ -37,45 +39,14 @@ export function giftRoute(pathname: string): string | null {
   if (p === "/home") return "landing";
   if (/^\/a\/[A-Za-z0-9_-]{16,64}$/.test(p)) return "approval";
   if (/^\/g\/[A-Za-z0-9_-]{10,32}$/.test(p)) return "gift";
+  if (p === "/me") return "holdings";
+  if (p === "/link") return "link";
   if (p === "/stats") return "stats";
   if (p === "/legal") return "legal";
   return null;
 }
 
 const lastPart = () => location.pathname.split("/").pop() ?? "";
-
-function Risk() {
-  return (
-    <p className="pr-risk" role="note">
-      {RISK_NOTICE}
-    </p>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="pr">
-      <header className="pr-top">
-        <a className="pr-brand" href={`${BASE}/`}>
-          Passround
-        </a>
-        <nav className="pr-nav" aria-label="Main">
-          <a href={`${BASE}/stats`}>Stats</a>
-          <a href={`${BASE}/legal`}>Legal</a>
-        </nav>
-      </header>
-      <main className="pr-main">{children}</main>
-    </div>
-  );
-}
-
-function Banner({ kind, children }: { kind: "success" | "retry" | "final" | "info"; children: React.ReactNode }) {
-  return (
-    <div className={`pr-banner pr-banner-${kind}`} role={kind === "final" || kind === "retry" ? "alert" : "status"}>
-      {children}
-    </div>
-  );
-}
 
 // ------------------------------------------------------------------ landing
 
@@ -104,7 +75,7 @@ function Landing() {
       {stats && (
         <p className="pr-strip" aria-label="Live stats">
           <span>{stats.giftsFunded} gifts</span> · <span>{stats.slotsClaimed} slots claimed</span> ·{" "}
-          <a href={`${BASE}/stats`}>How we count</a>
+          <a href="/stats">How we count</a>
         </p>
       )}
       <Risk />
@@ -203,7 +174,11 @@ function Dots({ slots }: { slots: GiftCardData["slots"] }) {
 }
 
 type Outcome =
-  { kind: "success" } | { kind: "retry"; text: string } | { kind: "final" } | { kind: "error"; text: string };
+  | { kind: "success" }
+  | { kind: "retry"; text: string }
+  | { kind: "final" }
+  | { kind: "signin" }
+  | { kind: "error"; text: string };
 
 const RETRY_TEXT: Record<string, string> = {
   SIGNAL_EXCLUDED_COUNTRY:
@@ -273,10 +248,23 @@ function GiftPage() {
         setOut({ kind: "retry", text: RETRY_TEXT[r.eligibility.reason] ?? "Please try again later." });
       else setOut({ kind: "final" });
     } catch (e) {
-      setOut({ kind: "error", text: (e as Error).message });
+      // A link gift is claimed by a signed-in Passround user: sign in here, then claim again.
+      if (e instanceof ApiError && e.status === 401 && hasLinkSecret()) setOut({ kind: "signin" });
+      else setOut({ kind: "error", text: (e as Error).message });
     } finally {
       setBusy(false);
     }
+  };
+  const signInThenClaim = async () => {
+    setBusy(true);
+    try {
+      await signIn();
+    } catch (e) {
+      setBusy(false);
+      setOut({ kind: "error", text: (e as Error).message });
+      return;
+    }
+    await claim();
   };
   const sendBack = async () => {
     if (slot === undefined) return;
@@ -328,6 +316,14 @@ function GiftPage() {
         </Banner>
       )}
       {out?.kind === "error" && <Banner kind="final">{out.text}</Banner>}
+      {out?.kind === "signin" && (
+        <>
+          <Banner kind="info">Sign in with your Passround passkey to open this gift.</Banner>
+          <button className="pr-btn" type="button" disabled={busy} onClick={() => void signInThenClaim()}>
+            Sign in to claim
+          </button>
+        </>
+      )}
       {canClaim && (
         <form
           className="pr-form"
@@ -440,6 +436,10 @@ export function GiftApp({ route }: { route: string }) {
       return <ApprovalPage />;
     case "gift":
       return <GiftPage />;
+    case "holdings":
+      return <HoldingsPage />;
+    case "link":
+      return <LinkPage />;
     case "stats":
       return <StatsPage />;
     case "legal":

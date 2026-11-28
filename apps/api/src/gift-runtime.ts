@@ -33,6 +33,7 @@ import {
 import { POLICY_REGISTRY, readMultiplier, TRANSFER_RECEIVER_POLICY, WAD } from "@passround/stocks";
 import type { GiftConfig } from "./gift-config.ts";
 import type { GiftRouteContext } from "./gift-routes.ts";
+import { webPrincipal } from "./web-routes.ts";
 
 const TOKEN_ABI = parseAbi([
   "function policyId(bytes32 scope) view returns (uint64)",
@@ -170,7 +171,8 @@ export function buildGiftRuntime(i: GiftRuntimeInput): GiftRuntime {
   const routes: GiftRouteContext = {
     deps,
     internalToken: i.config.internalToken,
-    principal: i.principal ?? headerPrincipal(i.config.principalKey),
+    // M07b: a web session plus a link gift secret also counts (signed-in link gifts).
+    principal: i.principal ?? webPrincipal(deps, headerPrincipal(i.config.principalKey)),
     countrySignal: i.config.countrySignal,
     edgeSecret: i.config.edgeSecret,
     stats: cachedStats(deps, { fromBlock: i.config.startBlock, explorer: i.explorer }),

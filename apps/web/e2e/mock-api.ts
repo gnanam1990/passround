@@ -55,7 +55,7 @@ export const ITEMS = [
 export type Handler = (route: Route, body: unknown, url: URL) => unknown | Promise<unknown>;
 
 export interface MockApi {
-  calls: { method: string; path: string; body: unknown }[];
+  calls: { method: string; path: string; body: unknown; headers: Record<string, string> }[];
 }
 
 /**
@@ -90,7 +90,7 @@ export async function mockApi(page: Page, routes: Record<string, unknown> = {}):
       } catch {
         body = req.postData();
       }
-      calls.push({ method: req.method(), path: url.pathname, body });
+      calls.push({ method: req.method(), path: url.pathname, body, headers: req.headers() });
       const hit = all[`${req.method()} ${url.pathname}`];
       if (hit === undefined)
         return route.fulfill({ status: 404, contentType: "application/json", body: '{"message":"not found"}' });
@@ -129,7 +129,19 @@ export async function fakePasskey(page: Page): Promise<void> {
     };
     Object.defineProperty(window, "PublicKeyCredential", { value: function PublicKeyCredential() {} });
     Object.defineProperty(navigator, "credentials", {
-      value: { get: async () => cred, create: async () => cred },
+      value: {
+        get: async () => cred,
+        // A registration (navigator.credentials.create) in the shape the M07b link page reads.
+        create: async () => ({
+          ...cred,
+          response: {
+            clientDataJSON: buf(64),
+            getAuthenticatorData: () => buf(37),
+            getPublicKey: () => buf(91),
+            getPublicKeyAlgorithm: () => -7,
+          },
+        }),
+      },
     });
   });
 }

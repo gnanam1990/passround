@@ -60,20 +60,20 @@ const DECLINE_SCHEMA: JsonSchema = {
   properties: { slot: { type: "integer", minimum: 0, maximum: 49 } },
 };
 
-const ok = (reply: FastifyReply, data: unknown, status = 200) =>
+export const ok = (reply: FastifyReply, data: unknown, status = 200) =>
   reply.code(status).send(toJson({ ok: true, data, error: null }));
-const fail = (reply: FastifyReply, status: number, code: string, message: string) =>
+export const fail = (reply: FastifyReply, status: number, code: string, message: string) =>
   reply.code(status).send({ ok: false, data: null, error: { code, message } });
 
 function toJson(v: unknown): unknown {
   return JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === "bigint" ? x.toString() : x)));
 }
 
-function invalid(reply: FastifyReply, errors: string[]) {
+export function invalid(reply: FastifyReply, errors: string[]) {
   return fail(reply, 400, "INVALID_REQUEST", errors.slice(0, 5).join("; "));
 }
 
-async function handle(reply: FastifyReply, fn: () => Promise<unknown>, status = 200) {
+export async function handle(reply: FastifyReply, fn: () => Promise<unknown>, status = 200) {
   try {
     return ok(reply, await fn(), status);
   } catch (e) {
@@ -106,7 +106,7 @@ function fromBrowser(a: Record<string, unknown>): WebAuthnAssertion | null {
  * A WebAuthn assertion: either the lifted code's shape (hex fields plus the client data JSON) or the browser's
  * own shape from the M07 pages.
  */
-function parseAssertion(raw: unknown): WebAuthnAssertion | null {
+export function parseAssertion(raw: unknown): WebAuthnAssertion | null {
   if (!raw || typeof raw !== "object") return null;
   const a = raw as Record<string, unknown>;
   if (typeof a.signature === "string") return fromBrowser(a);
@@ -163,8 +163,9 @@ export function registerGiftRoutes(app: FastifyInstance, ctx: GiftRouteContext):
   const allow = clientLimiter(ctx.perClientPerMinute ?? 30);
   app.addHook("onRequest", async (req, reply) => {
     const path = req.url.split("?")[0] ?? "";
-    if ((path.startsWith("/v1/claims/") || path.startsWith("/v1/approvals/")) && !allow(req))
-      return fail(reply, 429, "RATE_LIMITED", "too many requests; try again in a minute");
+    // M07b: the web sign-in, link, holdings and give routes share the same per-client limit.
+    const limited = ["/v1/claims/", "/v1/approvals/", "/v1/web/"].some((p) => path.startsWith(p));
+    if (limited && !allow(req)) return fail(reply, 429, "RATE_LIMITED", "too many requests; try again in a minute");
   });
 
   app.post("/v1/gifts/draft", async (req, reply) => {

@@ -5,7 +5,7 @@ import { APPROVAL_ID, GIFT_CODE } from "./gift-routes.ts";
 import { randomBytes } from "node:crypto";
 import { spaCsp, webAppHtml } from "./web-app.ts";
 
-export const GIFT_PAGE_PATHS = ["/", "/a/:id", "/g/:code", "/stats", "/legal"] as const;
+export const GIFT_PAGE_PATHS = ["/", "/a/:id", "/g/:code", "/stats", "/legal", "/link"] as const;
 
 export function registerGiftPages(app: FastifyInstance, html: (nonce: string) => string | null = webAppHtml): void {
   const page = (reply: FastifyReply) => {
@@ -27,4 +27,5 @@ export function registerGiftPages(app: FastifyInstance, html: (nonce: string) =>
   );
   app.get("/stats", async (_req, reply) => page(reply));
   app.get("/legal", async (_req, reply) => page(reply));
+  app.get("/link", async (_req, reply) => page(reply)); // M07b: passkey setup from the bot's link
 }
