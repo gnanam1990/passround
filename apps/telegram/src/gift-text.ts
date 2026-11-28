@@ -18,7 +18,7 @@ export const GIFT_HELP_TEXT = [
   "/give 0.1 NVDA — reply to someone's message to gift them",
   "/give 0.5 TSLA link — a gift anyone with the link can open",
   'Add "a message", opens 2026-12-03 18:00 (UTC) or expires 7d.',
-  "/gifts — your open gifts · /holdings — what you hold",
+  "/setup — set up your passkey · /gifts — your open gifts · /holdings — what you hold",
   "",
   "Not available in the US. Tokenized stocks are not shares: no voting, and no dividends paid to the holder directly.",
 ].join("\n");

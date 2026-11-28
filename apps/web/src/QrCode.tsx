@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { encode } from "uqr";
 import { BUBBLE_PATH } from "./visuals.tsx";
 
-export function QrCode({ text, size = 196 }: { text: string; size?: number }) {
+export function QrCode({ text, size = 196, label = "QR code" }: { text: string; size?: number; label?: string }) {
   const { d, n } = useMemo(() => {
     const q = encode(text, { ecc: "H", border: 0 });
     const rows = q.data;
@@ -32,7 +32,7 @@ export function QrCode({ text, size = 196 }: { text: string; size?: number }) {
         viewBox={`0 0 ${n} ${n}`}
         shapeRendering="crispEdges"
         role="img"
-        aria-label="QR code"
+        aria-label={label}
       >
         <path d={d} fill="#18160f" />
         <rect x={at - 0.6} y={at - 0.6} width={mark + 1.2} height={mark + 1.2} rx="1.4" fill="#fffdf8" />

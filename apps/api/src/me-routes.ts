@@ -79,7 +79,7 @@ import {
   type SessionLevel,
   type SessionProvider,
 } from "./me.ts";
-import { cspFor, ME_JS, mePage, newNonce } from "./pages.ts";
+import { newNonce } from "./pages.ts";
 import { registerSignInRoutes } from "./sign-in-routes.ts";
 import { webSenders } from "./web-sender.ts";
 
@@ -186,8 +186,7 @@ export function registerMeRoutes(app: FastifyInstance, cp: ControlPlane): void {
     // DR-0025: the React web app when it is built (apps/web/dist); the plain DR-0023 page otherwise.
     const spa = webAppHtml(nonce);
     if (spa) return reply.header("content-security-policy", spaCsp(nonce)).type("text/html; charset=utf-8").send(spa);
-    reply.header("content-security-policy", cspFor(nonce));
-    return reply.type("text/html; charset=utf-8").send(mePage(nonce));
+    return reply.code(503).type("text/plain; charset=utf-8").send("The web app is not built yet.");
   });
   // DR-0044's bare-domain route moved to gift-pages.ts (M07): the gift landing, or /me without a built app.
   app.get<{ Params: { file: string } }>("/app/assets/:file", async (req, reply) => {
@@ -198,7 +197,6 @@ export function registerMeRoutes(app: FastifyInstance, cp: ControlPlane): void {
     if (out.encoding) reply.header("content-encoding", out.encoding);
     return reply.header("cache-control", "public, max-age=31536000, immutable").type(a.type).send(out.body);
   });
-  app.get("/assets/me.js", async (_req, reply) => reply.type("text/javascript; charset=utf-8").send(ME_JS));
 
   app.post("/v1/me/challenge", async (req, reply) => {
     if (!sameOrigin(req)) return deny(reply, 403, "FORBIDDEN", "Open this page from the Passround site.");

@@ -25,7 +25,12 @@ describe("migration runner", () => {
 
   it("the lifted history is squashed into one schema migration, followed by Passround's own", () => {
     const all = loadMigrations();
-    expect(all.map((m) => `${m.version}_${m.name}`)).toEqual(["1_schema", "2_gifts", "3_gift_channels"]);
+    expect(all.map((m) => `${m.version}_${m.name}`)).toEqual([
+      "1_schema",
+      "2_gifts",
+      "3_gift_channels",
+      "4_web_passkeys",
+    ]);
   });
 
   it("the migrations apply to an empty database and create the core and gift tables", async () => {
@@ -33,7 +38,7 @@ describe("migration runner", () => {
     try {
       const c = await db.pool.connect();
       try {
-        expect(await migrateUp(c)).toEqual([1, 2, 3]);
+        expect(await migrateUp(c)).toEqual([1, 2, 3, 4]);
         const r = await c.query<{ table_name: string }>(
           "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'",
         );

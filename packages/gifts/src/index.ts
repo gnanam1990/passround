@@ -10,3 +10,4 @@ export * from "./stats.ts";
 export * from "./cards.ts";
 export * from "./principal.ts";
 export * from "./accounts.ts";
+export * from "./web.ts";

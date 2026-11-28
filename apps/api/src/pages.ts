@@ -333,39 +333,4 @@ export function allowancePage(kind: "allowance" | "allowance-stop", signer: stri
   return shell(kind, signer, nonce);
 }
 
-// ------------------------------------------------------------------ DR-0023 web dashboard
-
-/** The dashboard behaviour script, served at /assets/me.js. */
-export const ME_JS = readFileSync(new URL("./web/me.js", import.meta.url), "utf8");
-
-/** /me: sign in with the wallet passkey, then balance, username, chats and activity (filled by /assets/me.js). */
-export function mePage(nonce: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark"><title>My Passround</title><style>${STYLE}
-.act{list-style:none;margin:0;padding:0}.act li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.18)}
-.act li:last-child{border-bottom:0}.act .who{font-weight:600}.act .meta{font-size:.82rem;opacity:.7}.act .amt{font-weight:600;white-space:nowrap;text-align:right}
-.act .in{color:var(--ok)}.empty{opacity:.7;padding:8px 0}</style></head>
-<body data-page="me"><main>
-<header class="top"><div class="brand">${LOGO}<span>Passround</span></div><div class="top-r"><span class="net" id="net">Base</span>${LAMP}</div></header>
-<section class="hero" aria-labelledby="title">
-<h1 id="title">My Passround</h1>
-<p class="amount" id="amount"><span class="sk"></span></p>
-<p class="sub" id="sub">Your wallet, your username and every payment, from every chat app.</p>
-</section>
-<section class="card" id="profile" hidden aria-labelledby="profile-h"><h2 id="profile-h">Wallet</h2><dl id="details"></dl></section>
-<section class="card" id="send" hidden aria-labelledby="send-h"><h2 id="send-h">Send</h2>
-<p class="hint">To a Passround username (like @name.arc) or a 0x address. You review and approve it with your passkey next.</p>
-<input id="to" class="field" placeholder="@name.arc or 0x…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64">
-<input id="amt" class="field" placeholder="Amount in USDC, e.g. 5" inputmode="decimal" autocomplete="off" maxlength="16">
-<input id="note" class="field" placeholder="Note (optional)" autocomplete="off" maxlength="140">
-<button id="sendbtn" class="btn" type="button">Review and approve</button></section>
-<section class="card" id="activity" hidden aria-labelledby="act-h"><h2 id="act-h">Activity</h2><ul class="act" id="items"></ul>
-<button id="more" class="btn secondary" type="button" hidden>Show older payments</button></section>
-<div id="status" role="status" aria-live="polite"></div>
-<div class="actions">
-<button id="primary" class="btn" type="button" hidden>Sign in with passkey</button>
-<button id="logout" class="btn secondary" type="button" hidden>Sign out</button>
-<p class="fine">Sign in with the passkey of your Passround wallet. Every payment is approved with your passkey on the next page.</p>
-</div>
-</main><script nonce="${nonce}" src="/assets/me.js"></script></body></html>`;
-}
+// DR-0023's plain /me page and its me.js were never part of this repo; M07b removed them (the React app is /me).

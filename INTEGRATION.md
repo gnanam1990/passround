@@ -105,3 +105,9 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
   complete.
 - [ ] **Edge country header.** Put the API behind Cloudflare with the `x-passround-edge` secret so `CF-IPCountry`
   counts as a signal; without it every claim answers RETRY `SIGNAL_UNKNOWN` by design.
+
+## M07b — Account pages
+- [ ] **Passkey setup on real phones.** From the test bot, send `/setup`, open the link on an Android and an iPhone,
+  create the passkey, then sign in on `/me` and check the address and QR. The passkey prompts are the owner's.
+- [ ] **Lost passkey support.** Decide how a user who lost their passkey gets relinked (today: an operator deletes the
+  `gift_accounts` row after checking the chat account, then the user runs `/setup` again).

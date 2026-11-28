@@ -16,7 +16,7 @@ describe("gift page shells", () => {
   it("serves every gift page with its own nonce, the SPA CSP and no-store", async () => {
     const app = await appWith(shell);
     const nonces = new Set<string>();
-    for (const url of ["/", "/a/appr_1234567890ab", "/g/AbCdEfGhIjKl", "/stats", "/legal"]) {
+    for (const url of ["/", "/a/appr_1234567890ab", "/g/AbCdEfGhIjKl", "/stats", "/legal", "/link"]) {
       const r = await app.inject({ method: "GET", url });
       expect(r.statusCode, url).toBe(200);
       expect(r.headers["content-type"]).toContain("text/html");
@@ -27,7 +27,7 @@ describe("gift page shells", () => {
       expect(String(r.headers["content-security-policy"])).toContain(`'nonce-${nonce}'`);
       nonces.add(nonce!);
     }
-    expect(nonces.size).toBe(5);
+    expect(nonces.size).toBe(6);
     expect(GIFT_PAGE_PATHS).toContain("/g/:code");
     await app.close();
   });
