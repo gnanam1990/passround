@@ -28,10 +28,10 @@ export interface RuntimeConfig {
   };
   /** Symbol of the deployment's asset (M02: one asset; M03 adds the per-asset allowlist). Decimals are always 8. */
   assetSymbol: string;
+  /** Base Builder Code (ERC-8021 suffix on user operations and relayer transactions), or null. */
+  builderCode: string | null;
   sponsorship: boolean;
   gas: GasPolicy;
-  /** Arc: native gas is the same USDC balance. */
-  nativeGasIsUsdc: boolean;
   logChunkBlocks: bigint;
   relayerKey: Hex;
   bindingSignerKey: Hex;
@@ -123,18 +123,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
 
   const tenantId = need("PASSROUND_TENANT_ID");
   if (tenantId && !/^[0-9a-f-]{36}$/.test(tenantId)) problems.push("PASSROUND_TENANT_ID must be a UUID");
-  const chainId = int("ARC_CHAIN_ID", 0n);
-  if (!env.ARC_CHAIN_ID) problems.push("ARC_CHAIN_ID is required");
+  const chainId = int("BASE_CHAIN_ID", 0n);
+  if (!env.BASE_CHAIN_ID) problems.push("BASE_CHAIN_ID is required");
   if (remote && chainId !== BASE_SEPOLIA.chainId)
-    problems.push(`ARC_CHAIN_ID must be ${BASE_SEPOLIA.chainId} for base-sepolia`);
+    problems.push(`BASE_CHAIN_ID must be ${BASE_SEPOLIA.chainId} for base-sepolia`);
 
-  const rpcPrimary = need("ARC_RPC_URL_PRIMARY");
-  const rpcSecondary = env.ARC_RPC_URL_SECONDARY?.trim() || null;
+  const rpcPrimary = need("BASE_RPC_URL_PRIMARY");
+  const rpcSecondary = env.BASE_RPC_URL_SECONDARY?.trim() || null;
   for (const [n, u] of [
-    ["ARC_RPC_URL_PRIMARY", rpcPrimary],
-    ["ARC_RPC_URL_SECONDARY", rpcSecondary],
+    ["BASE_RPC_URL_PRIMARY", rpcPrimary],
+    ["BASE_RPC_URL_SECONDARY", rpcSecondary],
   ] as const) {
     if (u && !/^https?:\/\//.test(u)) problems.push(`${n} must be an http(s) URL`);
+    else if (u && remote && !u.startsWith("https://")) problems.push(`${n} must be https on Base`);
   }
 
   const usdc = addr("USDC_ADDRESS");
@@ -146,6 +147,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
   const assetSymbol = need("ASSET_SYMBOL");
   if (assetSymbol && !/^[A-Za-z0-9.]{1,16}$/.test(assetSymbol))
     problems.push("ASSET_SYMBOL must be 1-16 letters, digits or dots");
+  const builderCode = env.BUILDER_CODE?.trim() || null;
+  if (builderCode !== null && !/^[A-Za-z0-9_]{1,64}$/.test(builderCode))
+    problems.push("BUILDER_CODE must be 1-64 letters, digits or underscores");
   const vault = addr("CLAIM_VAULT_ADDRESS");
   const registry = addr("BINDING_REGISTRY_ADDRESS");
   const factory = addr("ACCOUNT_FACTORY_ADDRESS");
@@ -153,6 +157,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
   const allowanceSpender = addr("ALLOWANCE_SPENDER_ADDRESS", false);
   const sponsorship = (env.SPONSOR_GAS ?? "false").trim() === "true";
   if (sponsorship && !paymaster) problems.push("SPONSOR_GAS=true needs PAYMASTER_ADDRESS");
+  if (remote && !sponsorship) problems.push("SPONSOR_GAS must be true on Base: gas is always sponsored");
 
   const gas: GasPolicy = remote
     ? {
@@ -325,11 +330,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
       allowanceSpender,
     },
     assetSymbol,
+    builderCode,
     sponsorship,
     gas,
-    // Base gas is ETH and is always sponsored; never charge gas in the asset.
-    nativeGasIsUsdc: false,
-    logChunkBlocks: int("ARC_LOG_CHUNK_BLOCKS", BASE_SEPOLIA.maxLogRangeBlocks),
+    logChunkBlocks: int("BASE_LOG_CHUNK_BLOCKS", BASE_SEPOLIA.maxLogRangeBlocks),
     relayerKey,
     bindingSignerKey,
     keyMaterial,

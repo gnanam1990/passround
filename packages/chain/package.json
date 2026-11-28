@@ -8,6 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@passround/eligibility": "workspace:*",
     "viem": "2.57.18",
     "ox": "0.14.65"
   }

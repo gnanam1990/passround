@@ -76,3 +76,19 @@ Gas (one measurement each, local EVM): `fund` 1 slot 215,140 (50 slots costs the
 
 Test-first evidence: the vault test files were written before `PassroundVault.sol` existed; the claim test's expected
 event order was corrected to effects-before-call before the first green run.
+
+## M04 — Base chain layer (2026-11-28, code only; no transaction sent to any public network)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run packages/chain/test/gift-run.test.ts` | 0 | 6/6 on anvil: two passkey accounts deployed through the factory in their first user op; A funds 2 slots in one sponsored op; B claims slot 0 with a ticket; slot 1 refunds to A after expiry; the vault ends at 0; the accounts hold no ETH (paymaster paid); `bc_passround_test` decodes from the fund, claim and refund transactions; also passes with no Builder Code |
+| `vitest run packages/chain/test/base.test.ts packages/chain/test/gift.test.ts apps/api/test/config.test.ts` | 0 | 24 + 12 + 6: Base chain ids only, deployment file checks, Builder Code suffix, approve + fund batch, giftId, sponsorship required on Base |
+| `vitest run packages/chain/scripts/sepolia-gift-run.test.ts` | 0 | 13: the Sepolia runner refuses bad keys (without echoing them), reused keys, http RPCs and a mainnet file; redacts the RPC URL from errors; refuses a deployment whose contracts are missing or not wired |
+| `forge test --match-contract "SponsorPaymasterPolicyTest\|DeployBaseTest\|EntryPointIntegration"` | 0 | paymaster policy 12, deploy script 7, lifted EntryPoint suite 11 (now with the vault allowlisted) |
+
+The live half of the DoD (the same run on Base Sepolia with real transaction hashes, Builder Code on BaseScan,
+`deployments/base-sepolia.json`) is in `INTEGRATION.md`, M04.
+
+Test-first evidence: `base.test.ts` failed 10 cases against the old `networks.ts`; `config.test.ts` failed on the missing
+sponsorship rule; `gift.test.ts` failed with "Cannot find module './gift.ts'"; the paymaster policy test failed to
+compile before `callsAllowed` existed.

@@ -31,7 +31,6 @@ import {
   maxGasCostWei,
   mine,
   mintUsdc,
-  nativeWeiToUsdcMinorCeil,
   p256KeyFromSpki,
   PasskeyAccountFactoryArtifact,
   prepareEnvelopeGas,
@@ -189,9 +188,6 @@ describe("chain-quoted UserOperation gas (CHAIN mode)", () => {
       (DEFAULT_GAS.verificationGasLimit + DEFAULT_GAS.callGasLimit + DEFAULT_GAS.preVerificationGas) *
         DEFAULT_GAS.maxFeePerGas,
     );
-    expect(nativeWeiToUsdcMinorCeil(1n)).toBe(1n);
-    expect(nativeWeiToUsdcMinorCeil(1_000_000_000_000n)).toBe(1n);
-    expect(nativeWeiToUsdcMinorCeil(1_000_000_000_001n)).toBe(2n);
     const sponsored = await prepareEnvelopeGas(reader, { mode: "FIXED" }, stack.addresses.paymaster);
     expect(maxGasCostWei(sponsored)).toBeGreaterThan(wei);
     expect(unpackUint128Pair(sponsored.gasFees)[1]).toBe(DEFAULT_GAS.maxFeePerGas);

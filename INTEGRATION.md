@@ -56,3 +56,23 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
 - [ ] **Fork test on the owner's RPC.** With the RPC provider: `BASE_FORK_RPC=$BASE_RPC_URL forge test --network base
   --hardfork base:Denim --match-contract PassroundVaultForkTest` passes (it already passes on the public RPC).
 - The Base Sepolia deploy of the vault is part of M04 (it needs the funded Sepolia deployer from the shared setup).
+
+## M04 — Base chain layer and Sepolia deployment
+Code, scripts and local runs are merged; these steps put them on Base Sepolia. Order matters.
+- [ ] **Keys.** Make a relayer key and a compliance signer key for Sepolia (three different keys with the deployer).
+  Put them in `.env` as `RELAYER_PRIVATE_KEY` and `COMPLIANCE_SIGNER_PRIVATE_KEY`; never commit or paste them.
+- [ ] **Fund.** The deployer (shared setup) needs about 0.05 Sepolia ETH; send about 0.01 to the relayer address.
+- [ ] **Test stock (S3).** Create the 8-decimal B20 test asset through the factory with the deployer (it keeps the mint
+  role). Verify: `cast call <stock> "decimals()(uint8)"` is 8.
+- [ ] **Deploy.** From `contracts/`: `STOCK_ADDRESS=<stock> VAULT_OWNER=<deployer> COMPLIANCE_SIGNER=<signer address>
+  RELAYER_ADDRESS=<relayer address> forge script script/DeployBase.s.sol --rpc-url $BASE_SEPOLIA_RPC_URL --private-key
+  $SEPOLIA_DEPLOYER_PRIVATE_KEY --broadcast`. Verify: `deployments/base-sepolia.json` exists and the README table gets the
+  three addresses.
+- [ ] **Builder Code (S5).** Owner registers the app on dashboard.base.org and puts the code in `.env` as `BUILDER_CODE`.
+- [ ] **Scripted gift run.** `pnpm exec tsx --env-file=.env packages/chain/scripts/sepolia-gift-run.ts` (about 65
+  minutes; it waits for the gift to expire). Verify: `deployments/base-sepolia.gift-run.json` lists the mint, fund, claim
+  and refund hashes; each opens on sepolia.basescan.org; `decodedBuilderCodes` shows the registered code three times.
+  Copy the hashes into `PROVEN.md`.
+- [ ] **Verify contracts.** With a BaseScan API key (owner account): `forge verify-contract` for the factory, paymaster and
+  vault on Base Sepolia. Verify: the three pages show "Contract Source Code Verified".
+- [ ] **Sequencer endpoint.** `cast chain-id --rpc-url https://sepolia-sequencer.base.org` answers 84532 (D-37 assumes it).

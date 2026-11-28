@@ -12,8 +12,6 @@ import {
   envelopeDigest,
   FIXED_GAS,
   GasPriceAboveCapError,
-  maxGasCostWei,
-  nativeWeiToUsdcMinorCeil,
   prepareEnvelopeGas,
   rpOfCredential,
   userOpHash,
@@ -53,15 +51,11 @@ export interface ApprovalDeps {
   gas?: GasPolicy;
   /** Prepare envelopes sponsored by deployment.paymaster. Default false. */
   sponsorship?: boolean;
-  /** Arc: the native gas token is the same USDC balance, so an unsponsored envelope also spends USDC. */
-  nativeGasIsUsdc?: boolean;
 }
 
 export interface NetworkFee {
-  /** Who pays gas for this envelope. */
+  /** Who pays gas for this envelope. Gas is ETH on Base and never comes out of the gifted asset. */
   paidBy: "SPONSOR" | "SENDER";
-  /** Worst-case USDC (minor units) the envelope can take from the account for gas; 0 when not USDC-paid. */
-  maxChargeMinor: string;
 }
 
 /** Shared by funding approvals and claim/refund/cancel actions. */
@@ -81,18 +75,17 @@ export async function envelopeGasFor(deps: ApprovalDeps): Promise<{ fields: Enve
       });
     throw e;
   }
-  const charge = !sponsored && deps.nativeGasIsUsdc ? nativeWeiToUsdcMinorCeil(maxGasCostWei(fields)) : 0n;
-  return { fields, fee: { paidBy: sponsored ? "SPONSOR" : "SENDER", maxChargeMinor: charge.toString() } };
+  return { fields, fee: { paidBy: sponsored ? "SPONSOR" : "SENDER" } };
 }
 
-/** Refuses to prepare an envelope the account cannot pay for (amount plus any USDC-paid gas). */
-export async function assertCanPay(deps: ApprovalDeps, account: Address, amount: bigint, fee: NetworkFee) {
-  const required = amount + BigInt(fee.maxChargeMinor);
+/** Refuses to prepare an envelope the account cannot pay for (gas is ETH, so only the amount counts). */
+export async function assertCanPay(deps: ApprovalDeps, account: Address, amount: bigint) {
+  const required = amount;
   const balance = await deps.readers[0]!.usdcBalance(account);
   if (balance < required) {
     throw new DomainError(
       "APPROVAL_REQUIRED",
-      `insufficient USDC: the account holds ${balance} and needs ${required} (amount plus the most gas can cost, minor units)`,
+      `insufficient USDC: the account holds ${balance} and needs ${required} (minor units)`,
       { reason: "INSUFFICIENT_BALANCE", balanceMinor: balance.toString(), requiredMinor: required.toString() },
     );
   }
@@ -413,7 +406,7 @@ export async function prepareApproval(
     const nonce = await deps.readers[0]!.entryPointNonce(intent.terms.sender);
     // Gas and sponsorship are final before review and signing (TDD 8.1); the account must cover them.
     const gas = await envelopeGasFor(deps);
-    await assertCanPay(deps, intent.terms.sender, intent.terms.amount, gas.fee);
+    await assertCanPay(deps, intent.terms.sender, intent.terms.amount);
     const op: PackedUserOperation = {
       sender: intent.terms.sender,
       nonce,

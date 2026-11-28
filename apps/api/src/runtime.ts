@@ -163,7 +163,6 @@ export function buildRuntime(
     environment: config.environment,
     gas: config.gas,
     sponsorship: config.sponsorship,
-    nativeGasIsUsdc: config.nativeGasIsUsdc,
   };
   const binding: BindingDeps = {
     pool,
@@ -358,7 +357,7 @@ export function buildRuntime(
         "a second RPC reader is configured",
         async () =>
           readers.length >= 2 ||
-          "only ARC_RPC_URL_PRIMARY is set: a payment whose outcome is unknown stays UNKNOWN (never FAILED) until ARC_RPC_URL_SECONDARY, a different provider, is added (DR-0021)",
+          "only BASE_RPC_URL_PRIMARY is set: a payment whose outcome is unknown stays UNKNOWN (never FAILED) until BASE_RPC_URL_SECONDARY, a different provider, is added (DR-0021)",
         false,
       );
     await run(

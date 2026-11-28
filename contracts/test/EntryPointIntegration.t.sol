@@ -40,6 +40,8 @@ contract EntryPointIntegrationTest is VaultFixture {
         ep = new EntryPoint();
         pm = new SponsorPaymaster(IEntryPoint(address(ep)), SponsorGasCaps.passroundDefaults());
         pm.setBundler(bundler, true); // the Passround relayer
+        pm.setCallTarget(address(vault), true); // M04: only vault calls and approve(vault) are sponsored
+        pm.setApproveToken(address(usdc), true);
         pm.deposit{value: 50 ether}();
         senderAcct = _account(SENDER_P256);
         recipientAcct = _account(RECIPIENT_P256);
@@ -348,7 +350,10 @@ contract EntryPointIntegrationTest is VaultFixture {
         view
         returns (PackedUserOperation memory op)
     {
-        op = _op(address(attackerAcct), _single(address(usdc), abi.encodeCall(IERC20.balanceOf, (address(this)))), true);
+        // M04: a call the paymaster policy sponsors (approve towards the vault), so only the gas checks decide.
+        op = _op(
+            address(attackerAcct), _single(address(usdc), abi.encodeCall(IERC20.approve, (address(vault), 0))), true
+        );
         op.gasFees = bytes32((priority << 128) | maxFee);
         op = _sign(op, ATTACKER_P256);
     }
