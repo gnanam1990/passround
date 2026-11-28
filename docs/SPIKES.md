@@ -53,7 +53,8 @@ block ≈ 63,249,053). **Status:** DONE = answered; PARTIAL = the offline half i
   code decodes back out of the mined `handleOps` input with `Attribution.fromData`. 2/2 pass.
 - **Pending [HUMAN]:** register the Builder Code (dashboard.base.org) and send one Base Sepolia user op with it.
 
-## S6 — Country signal source — PENDING owner choice
+## S6 — Country signal source — DECIDED (owner): Cloudflare `CF-IPCountry`, `ALLOW_UNKNOWN_SIGNAL=false`
+- Decision recorded in DECISIONS.md D-22. Proof that a request carries the header waits for the hosting setup (M05/M09).
 - Options: (a) Cloudflare in front of the site, read `CF-IPCountry` (no extra account if the domain is on Cloudflare);
   (b) MaxMind GeoLite2 (free account). Either way only the ISO country code is stored, never the IP.
   Owner also decides `ALLOW_UNKNOWN_SIGNAL` (default false = a missing signal refuses the claim, slot stays open).

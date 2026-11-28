@@ -109,6 +109,22 @@ they differ. The Tokenized Stocks API base has no trailing slash (with one it an
 | P256 precompile | Resolved: OpenZeppelin 5.6.1 `P256.verify` uses `0x…0100` and falls back to Solidity. |
 | Paymaster lists EntryPoint v0.6 only | Not relevant: self-bundling relayer with our own paymaster (D-16). EntryPoint v0.8 is deployed on Base. |
 | Builder Code attribution on the dashboard | Open: local suffix proof passes; dashboard check needs the registered code and a Sepolia op (S5). |
-| Excluded country list | Open: owner confirms (default US, CU, IR, KP, SY; UK, Crimea, DNR, LNR undecided). |
+| Excluded country list | Resolved by the owner (D-21): US, GB, CU, IR, KP, SY. Crimea, DNR and LNR still open. |
 | Vibenet chain and RPC | Open, not needed (Base Sepolia is enough). |
 | Fonts (UI spec) | Open until M07. |
+
+**D-21 Excluded countries (owner, 2026-11-28): `US,GB,CU,IR,KP,SY`.** The owner added the UK. Updated in
+`packages/stocks/src/constants.ts`, `docs/build-pack/08-reference/env.example`, `02-TDD.md` and the eligibility vectors
+(two new cases: declared GB is a final refusal, a GB signal is a retry). **Still open:** Crimea and the so-called DNR and
+LNR regions cannot be expressed as one ISO country code; the owner has not decided how to handle them.
+
+**D-22 Country signal (S6, owner, 2026-11-28): Cloudflare `CF-IPCountry`.** The site sits behind Cloudflare and the
+server reads only the two-letter country header; the IP is never stored. `ALLOW_UNKNOWN_SIGNAL` stays `false` (the
+default): a missing or unusable signal refuses the claim and keeps the slot open (rule 5). The header can only be
+trusted when requests reach the server through Cloudflare, so M05 accepts it only from the configured edge
+(`CLIENT_IP_HEADER`/`TRUST_PROXY_HOPS` pattern) and M09 checks the origin is not reachable directly.
+
+**D-23 Throwaway keys (owner-approved, 2026-11-28).** Two fresh keys were generated on the build machine and stored only
+in the gitignored `.env`: `SEPOLIA_DEPLOYER_PRIVATE_KEY` (address `0x179bf809D16379BA3A6100C7936789f3310c953E`, Base
+Sepolia deploys and test relaying) and `MAINNET_SPIKE_PRIVATE_KEY` (address `0xD5fD89f11B45D313f5f81Bae72609B9b2BE61172`,
+the S1 SpikeVault only). Neither is the owner, deployer, relayer or signer key of the real mainnet deployment.

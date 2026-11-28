@@ -48,7 +48,7 @@ describe("product constants", () => {
     expect(C.TICKET_LIFETIME_SECONDS).toBe(600n);
     expect(C.CAP_RAISE_DELAY_SECONDS).toBe(2n * 86_400n);
     expect(C.SIGNER_CHANGE_DELAY_SECONDS).toBe(2n * 86_400n);
-    expect(C.DEFAULT_EXCLUDED_COUNTRIES).toEqual(["US", "CU", "IR", "KP", "SY"]);
+    expect(C.DEFAULT_EXCLUDED_COUNTRIES).toEqual(["US", "GB", "CU", "IR", "KP", "SY"]);
     expect(C.STOCKS_API_BASE).toBe("https://api.coinbase.com/v1/tokenized-stocks");
   });
 

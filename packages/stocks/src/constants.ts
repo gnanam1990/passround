@@ -28,8 +28,8 @@ export const TICKET_LIFETIME_SECONDS = 600n;
 export const CAP_RAISE_DELAY_SECONDS = 2n * 86_400n;
 export const SIGNER_CHANGE_DELAY_SECONDS = 2n * 86_400n;
 
-/** Default excluded countries (ISO 3166-1 alpha-2). The owner confirms the final list (DECISIONS.md). */
-export const DEFAULT_EXCLUDED_COUNTRIES: readonly string[] = ["US", "CU", "IR", "KP", "SY"];
+/** Default excluded countries (ISO 3166-1 alpha-2); the owner added GB on 2026-11-28 (DECISIONS.md D-21). */
+export const DEFAULT_EXCLUDED_COUNTRIES: readonly string[] = ["US", "GB", "CU", "IR", "KP", "SY"];
 
 /** Read-only Tokenized Stocks API. No trailing slash: `/v1/tokenized-stocks/` answers 404 (checked 28 Nov 2026). */
 export const STOCKS_API_BASE = "https://api.coinbase.com/v1/tokenized-stocks";
