@@ -61,7 +61,11 @@ test.describe("account pages", () => {
   }) => {
     await fakePasskey(page);
     const api = await mockApi(page, {
-      "POST /v1/web/link/challenge": ok({ challenge: `0x${"55".repeat(32)}`, rpId: "localhost" }),
+      "POST /v1/web/link/challenge": ok({
+        challenge: `0x${"55".repeat(32)}`,
+        proofChallenge: `0x${"56".repeat(32)}`,
+        rpId: "localhost",
+      }),
       "POST /v1/web/link": ok({ account: ACCOUNT }),
     });
     await page.goto("/app/link#t=link-token");
@@ -74,8 +78,11 @@ test.describe("account pages", () => {
     const sent = api.calls.find((c) => c.path === "/v1/web/link")?.body as {
       token: string;
       registration: Record<string, unknown>;
+      proof: Record<string, unknown>;
     };
     expect(sent.token).toBe("link-token");
+    // The new passkey also signed the proof challenge (possession of the key).
+    expect(Object.keys(sent.proof).sort()).toEqual(["authenticatorData", "clientDataJSON", "signature"]);
     expect(Object.keys(sent.registration).sort()).toEqual([
       "authenticatorData",
       "clientDataJSON",
@@ -93,7 +100,11 @@ test.describe("account pages", () => {
     await page.unrouteAll();
     await page.goto("about:blank"); // a fresh load, not a same-page hash change
     await mockApi(page, {
-      "POST /v1/web/link/challenge": ok({ challenge: `0x${"55".repeat(32)}`, rpId: "localhost" }),
+      "POST /v1/web/link/challenge": ok({
+        challenge: `0x${"55".repeat(32)}`,
+        proofChallenge: `0x${"56".repeat(32)}`,
+        rpId: "localhost",
+      }),
       "POST /v1/web/link": err(409, "ALREADY_LINKED", "already"),
     });
     await page.goto("/app/link#t=again");

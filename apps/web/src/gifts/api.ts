@@ -66,6 +66,11 @@ const hexBytes = (h: string) => {
   return out;
 };
 
+const fromB64u = (t: string) => {
+  const bin = atob(t.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+};
+
 export interface BrowserAssertion {
   authenticatorData: string;
   clientDataJSON: string;
@@ -73,11 +78,17 @@ export interface BrowserAssertion {
 }
 
 /** Signs `challenge` (0x hex) with the user's passkey. Throws a plain message when it cannot. */
-export async function passkeySign(challenge: string): Promise<BrowserAssertion> {
+export async function passkeySign(challenge: string, onlyCredential?: string): Promise<BrowserAssertion> {
   if (!window.PublicKeyCredential || !navigator.credentials)
     throw new Error("This browser cannot use passkeys. Try Chrome, Safari or Edge on a recent phone.");
+  const allow = onlyCredential ? [{ type: "public-key" as const, id: fromB64u(onlyCredential) }] : undefined;
   const cred = (await navigator.credentials.get({
-    publicKey: { challenge: hexBytes(challenge), userVerification: "required", timeout: 120_000 },
+    publicKey: {
+      challenge: hexBytes(challenge),
+      userVerification: "required",
+      timeout: 120_000,
+      ...(allow ? { allowCredentials: allow } : {}),
+    },
   })) as PublicKeyCredential | null;
   if (!cred) throw new Error("The passkey request was cancelled.");
   const a = cred.response as AuthenticatorAssertionResponse;

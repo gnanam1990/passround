@@ -141,3 +141,13 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run apps/api/test/line-gifts.test.ts` | 0 | 5 (one is the replay test: a redelivered event is handled once, old events dropped): `/give` in a group pushes the approval privately; the Flex card is posted once; a postback from that group gets a personal claim link opening in the phone browser (`openExternalBrowser=1` before `#p=`); another group gets none; a user who has not added the bot gets "Add me as a friend" in the group and no link; `/setup` only privately; ordinary chat ignored; no banned phrase; webhook needs the HMAC signature |
 | `vitest run apps/api/test/config.test.ts` | 0 | the Discord and LINE flags are off by default and need their credentials when on |
 | `pnpm run ci` | 0 | Vitest 547, check:lift, forge, build |
+
+## Hardening — passkey setup, sessions and registration (2026-11-28)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run packages/gifts/test/web-hardening.test.ts` | 0 | 3, written first and seen failing: a setup link works once (a second use, even with the same passkey, is `BAD_LINK`); a registration whose proof is signed by another key, over the wrong challenge or missing is `BAD_PASSKEY`, and a refused try does not use up the link; sign-out ends only that session on the server, and a re-link after support removes the old passkey ends every earlier session |
+| `vitest run apps/api/test/discord-gifts.test.ts` | 0 | 5: a click in a thread whose parent is the gift's channel gets a claim link; a thread under another channel, or a body whose channel is not a thread, gets none |
+| `vitest run apps/api/test/web-routes.test.ts` | 0 | link needs the proof (400 without it); after sign-out the same cookie gets 401 |
+| `pnpm test:web` | 0 | 46: the setup page sends the registration and the proof assertion |
+| `pnpm run ci` | 0 | Vitest 550, check:lift, forge, build |

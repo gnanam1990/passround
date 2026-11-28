@@ -42,7 +42,12 @@ describe("web sign-in and account pages", () => {
     expect(ch.status).toBe(200);
     expect(ch.json.data.rpId).toBe(RP.rpId);
 
-    const reg = { token, registration: auth.register(ch.json.data.challenge) };
+    const reg = {
+      token,
+      registration: auth.register(ch.json.data.challenge),
+      proof: browserAssertion(auth, ch.json.data.proofChallenge),
+    };
+    expect((await call("POST", "/v1/web/link", { ...reg, proof: undefined }, ORIGIN)).status).toBe(400); // no proof
     expect((await call("POST", "/v1/web/link", reg)).status).toBe(403); // no Origin
     const linked = await call("POST", "/v1/web/link", reg, ORIGIN);
     expect(linked.status).toBe(200);
@@ -86,6 +91,8 @@ describe("web sign-in and account pages", () => {
 
     const out = await call("POST", "/v1/web/signout", {}, cookie);
     expect(out.cookie).toContain("Max-Age=0");
+    // The old cookie no longer works anywhere: the session ended on the server.
+    expect((await call("GET", "/v1/web/holdings", undefined, cookie)).status).toBe(401);
   }, 120_000);
 
   it("refuses a forged session cookie and a bad link token", async () => {

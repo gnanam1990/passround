@@ -428,3 +428,25 @@ only per chat), and claim taps per user; LINE events are handled once by event i
 signs no time); sender names and messages on cards are one line with links defanged; the webhook routes refuse a
 missing raw body. Known and accepted: a Discord click inside a thread names the thread, so it fails the membership
 check (closed, never open); LINE events in one delivery run one after another.
+
+## Hardening: passkey setup, sessions and registration (2026-11-28)
+
+The four items left open in D-64 and D-70 are fixed (owner: fix all open low security issues now).
+
+**D-71 Single-use setup links and sign-in challenges.** Each link and sign-in token carries a random nonce. The first
+use takes it with one insert into `gift_web_nonces` (primary key, migration 0005) inside the linking transaction, so
+a second use fails, across processes and restarts. A refused attempt (bad registration or proof) does not use up the
+link. This replaces the in-memory sign-in set.
+
+**D-72 Server-side sessions.** The session cookie now names a row in `gift_web_sessions`; every request checks that
+the row exists, is unexpired and is not revoked. Sign-out revokes the row as well as clearing the cookie. A
+successful (re-)link revokes every earlier session of that chat user, so after support removes a lost passkey and
+the user links a new one, old cookies stop working.
+
+**D-73 Proof of possession.** After creating the passkey, the setup page asks it to sign a second challenge bound to
+that setup link (`sha256("passround-link-proof/" + token)`), allowing only the new credential. The server verifies
+this assertion with the registered public key before linking, so a public key the user does not hold cannot be
+linked. Attestation stays "none"; the signed proof is what shows possession.
+
+**D-74 Discord threads.** A click inside a thread (types 10, 11, 12) whose parent, as named in the signed
+interaction, is the gift's channel counts as that channel. Every other channel and thread is still refused.

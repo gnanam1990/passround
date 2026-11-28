@@ -57,23 +57,84 @@ function open(d: GiftDeps, purpose: Purpose, token: unknown): Record<string, unk
 
 const challengeOfToken = (token: string): Hex => `0x${createHash("sha256").update(token).digest("hex")}`;
 
-function sessionFor(d: GiftDeps, s: WebSession): string {
-  return sign(d, "session", { c: s.channel, u: s.platformUserId, a: s.account }, WEB_SESSION_TTL_S);
+type Tx = Parameters<Parameters<typeof withTenantTx>[2]>[0];
+
+/** A new server-side session row and its signed cookie value (the cookie names the row; the row can be revoked). */
+async function sessionFor(d: GiftDeps, c: Tx, s: WebSession): Promise<string> {
+  const sid = randomBytes(16).toString("hex");
+  await c.query(
+    `INSERT INTO gift_web_sessions (tenant_id, session_id, channel, platform_user_id, expires_at)
+     VALUES ($1, $2, $3, $4, to_timestamp($5))`,
+    [d.tenantId, sid, s.channel, s.platformUserId, nowS(d) + WEB_SESSION_TTL_S],
+  );
+  return sign(d, "session", { s: sid, c: s.channel, u: s.platformUserId, a: s.account }, WEB_SESSION_TTL_S);
 }
 
-/** The session in a cookie value, or null when it is forged, expired or malformed. */
-export function readSession(d: GiftDeps, value: unknown): WebSession | null {
+function sessionBody(d: GiftDeps, value: unknown): (WebSession & { sid: string }) | null {
   const b = open(d, "session", value);
-  if (!b || !CHANNELS.includes(b.c as GiftChannel) || typeof b.u !== "string" || typeof b.a !== "string") return null;
+  if (!b || typeof b.s !== "string" || !/^[0-9a-f]{32}$/.test(b.s)) return null;
+  if (!CHANNELS.includes(b.c as GiftChannel) || typeof b.u !== "string" || typeof b.a !== "string") return null;
   if (!/^0x[0-9a-fA-F]{40}$/.test(b.a)) return null;
-  return { channel: b.c as GiftChannel, platformUserId: b.u, account: b.a as Address };
+  return { sid: b.s, channel: b.c as GiftChannel, platformUserId: b.u, account: b.a as Address };
+}
+
+/** The session in a cookie value, or null when it is forged, expired, malformed or revoked on the server. */
+export async function readSession(d: GiftDeps, value: unknown): Promise<WebSession | null> {
+  const b = sessionBody(d, value);
+  if (!b) return null;
+  const r = await withTenantTx(d.pool, d.tenantId, (c) =>
+    c.query(
+      `SELECT 1 FROM gift_web_sessions WHERE tenant_id = $1 AND session_id = $2 AND channel = $3
+         AND platform_user_id = $4 AND revoked_at IS NULL AND expires_at > to_timestamp($5)`,
+      [d.tenantId, b.sid, b.channel, b.platformUserId, nowS(d)],
+    ),
+  );
+  return r.rowCount ? { channel: b.channel, platformUserId: b.platformUserId, account: b.account } : null;
+}
+
+/** Ends one session on the server (sign-out). A forged or expired value changes nothing. */
+export async function signOut(d: GiftDeps, value: unknown): Promise<void> {
+  const b = sessionBody(d, value);
+  if (!b) return;
+  await withTenantTx(d.pool, d.tenantId, (c) =>
+    c.query(`UPDATE gift_web_sessions SET revoked_at = now() WHERE tenant_id = $1 AND session_id = $2`, [
+      d.tenantId,
+      b.sid,
+    ]),
+  );
+}
+
+/**
+ * Takes a token's nonce once, atomically (the row's primary key). False when it was already taken. Expired rows are
+ * cleared on the way, so the table stays small.
+ */
+async function takeNonce(d: GiftDeps, c: Tx, purpose: "link" | "signin", nonce: unknown, exp: unknown) {
+  if (typeof nonce !== "string" || !/^[0-9a-f]{16,64}$/.test(nonce) || typeof exp !== "number") return false;
+  await c.query(`DELETE FROM gift_web_nonces WHERE tenant_id = $1 AND expires_at < now() - interval '1 day'`, [
+    d.tenantId,
+  ]);
+  const r = await c.query(
+    `INSERT INTO gift_web_nonces (tenant_id, purpose, nonce, expires_at) VALUES ($1, $2, $3, to_timestamp($4))
+     ON CONFLICT DO NOTHING`,
+    [d.tenantId, purpose, nonce, exp],
+  );
+  return r.rowCount === 1;
 }
 
 // ------------------------------------------------------------------ link a chat user to a new passkey
 
 /** A personal, 15-minute link token for one chat user (the bot sends it in a private message). */
 export function linkToken(d: GiftDeps, channel: GiftChannel, platformUserId: string): string {
-  return sign(d, "link", { c: channel, u: platformUserId, n: randomBytes(8).toString("hex") }, LINK_TTL_S);
+  return sign(d, "link", { c: channel, u: platformUserId, n: randomBytes(16).toString("hex") }, LINK_TTL_S);
+}
+
+/**
+ * The second challenge of a setup: after creating the passkey, the page signs this with it, which proves it holds
+ * the private key (attestation "none" alone does not).
+ */
+export function linkProofChallenge(d: GiftDeps, token: string): Hex {
+  if (!open(d, "link", token)) throw new GiftError("BAD_LINK", LINK_EXPIRED, 401);
+  return `0x${createHash("sha256").update(`passround-link-proof/${token}`).digest("hex")}`;
 }
 
 /** The registration challenge for a link token (the token's hash), or BAD_LINK. */
@@ -83,13 +144,15 @@ export function linkChallenge(d: GiftDeps, token: string): Hex {
 }
 
 /**
- * Links the token's chat user to a new passkey. A user keeps their first passkey: the same one again is accepted (a
- * retried page), a different one is refused with ALREADY_LINKED (replacing it is a support step, INTEGRATION M07b).
+ * Links the token's chat user to a new passkey. The link is single use, the registration must come with `proof` (an
+ * assertion by the new key over the link's proof challenge), and a user keeps their first passkey: a different one is
+ * refused with ALREADY_LINKED (replacing it is a support step). A successful link ends the user's other sessions.
  */
 export async function linkPasskey(
   d: GiftDeps,
   token: string,
   reg: RegistrationInput,
+  proof: WebAuthnAssertion,
 ): Promise<{ account: Address; session: string }> {
   const b = open(d, "link", token);
   if (!b || !CHANNELS.includes(b.c as GiftChannel) || typeof b.u !== "string")
@@ -104,11 +167,26 @@ export async function linkPasskey(
     d.log?.("gift.web.link_refused", { reason: check.reason });
     throw new GiftError("BAD_PASSKEY", "the passkey could not be set up; try again", 401);
   }
+  const owns =
+    !!proof &&
+    verifyAssertion(proof, {
+      challenge: linkProofChallenge(d, token),
+      origin: d.rp.origin,
+      rpId: d.rp.rpId,
+      key: check.key,
+      previousSignCount: 0,
+      requireUV: true,
+    }).ok;
+  if (!owns) {
+    d.log?.("gift.web.link_refused", { reason: "NO_PROOF_OF_KEY" });
+    throw new GiftError("BAD_PASSKEY", "the passkey could not be set up; try again", 401);
+  }
   const channel = b.c as GiftChannel;
   const user = b.u;
   const key = { qx: check.key.qx, qy: check.key.qy };
   const { address } = await accountFor(d, key);
-  const linked = await withTenantTx(d.pool, d.tenantId, async (c) => {
+  const linked = await withTenantTx(d.pool, d.tenantId, async (c): Promise<"used" | false | string> => {
+    if (!(await takeNonce(d, c, "link", b.n, b.e))) return "used";
     const taken = await c.query(
       `SELECT 1 FROM gift_accounts WHERE tenant_id = $1 AND credential_id = $2
          AND NOT (channel = $3 AND platform_user_id = $4)`,
@@ -131,16 +209,22 @@ export async function linkPasskey(
         `UPDATE gift_accounts SET credential_id = $4 WHERE tenant_id = $1 AND channel = $2 AND platform_user_id = $3`,
         [d.tenantId, channel, user, check.key.credentialId],
       );
-    return true;
+    // A (re-)link ends every earlier session of this user.
+    await c.query(
+      `UPDATE gift_web_sessions SET revoked_at = now()
+        WHERE tenant_id = $1 AND channel = $2 AND platform_user_id = $3 AND revoked_at IS NULL`,
+      [d.tenantId, channel, user],
+    );
+    return sessionFor(d, c, { channel, platformUserId: user, account: address });
   });
+  if (linked === "used")
+    throw new GiftError("BAD_LINK", "this setup link was already used; ask the bot for a new one", 401);
   if (!linked) throw new GiftError("ALREADY_LINKED", "this chat account already has a passkey; sign in with it", 409);
   d.log?.("gift.web.linked", { channel });
-  return { account: address, session: sessionFor(d, { channel, platformUserId: user, account: address }) };
+  return { account: address, session: linked };
 }
 
 // ------------------------------------------------------------------ sign in
-
-const usedSignIns = new Map<string, number>();
 
 /** A single-use, 5-minute sign-in challenge. */
 export function signInStart(d: GiftDeps): { token: string; challenge: Hex } {
@@ -155,12 +239,10 @@ export async function signInPasskey(
   assertion: WebAuthnAssertion,
 ): Promise<{ account: Address; session: string }> {
   const b = open(d, "signin", token);
-  if (!b || usedSignIns.has(token)) throw new GiftError("BAD_PASSKEY", "sign-in expired; try again", 401);
-  // Single use: taken before any await, so two parallel requests with one assertion cannot both pass. In memory per
-  // process (one API process holds the relayer lease); a restart only lets an unexpired challenge be tried again.
-  const t = nowS(d);
-  for (const [k, exp] of usedSignIns) if (exp < t) usedSignIns.delete(k);
-  usedSignIns.set(token, (b.e as number) + 1);
+  // Single use, in the database: the challenge is taken atomically before anything else, so two parallel requests
+  // with one assertion cannot both pass, across restarts and processes.
+  const fresh = b && (await withTenantTx(d.pool, d.tenantId, (c) => takeNonce(d, c, "signin", b.n, b.e)));
+  if (!fresh) throw new GiftError("BAD_PASSKEY", "sign-in expired; try again", 401);
   if (typeof credentialId !== "string" || !CREDENTIAL.test(credentialId))
     throw new GiftError("NO_PASSKEY", "this passkey is not linked to Passround", 401);
   const r = await withTenantTx(d.pool, d.tenantId, (c) =>
@@ -184,7 +266,8 @@ export async function signInPasskey(
     throw new GiftError("BAD_PASSKEY", "sign-in did not work; try again", 401);
   }
   const s = { channel: row.channel, platformUserId: row.platform_user_id, account: row.account };
-  return { account: row.account, session: sessionFor(d, s) };
+  const session = await withTenantTx(d.pool, d.tenantId, (c) => sessionFor(d, c, s));
+  return { account: row.account, session };
 }
 
 // ------------------------------------------------------------------ holdings, give, sender gifts
