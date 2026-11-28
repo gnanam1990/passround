@@ -214,6 +214,41 @@
       "required": false
     },
     {
+      "name": "GIFTS_DISCORD_ENABLED",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "DISCORD_PUBLIC_KEY",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "DISCORD_BOT_TOKEN",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "GIFTS_LINE_ENABLED",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "LINE_CHANNEL_SECRET",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "LINE_CHANNEL_ACCESS_TOKEN",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "LINE_API_BASE",
+      "secret": false,
+      "required": false
+    },
+    {
       "name": "X_OAUTH2_CLIENT_ID",
       "secret": false,
       "required": false

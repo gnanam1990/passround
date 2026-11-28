@@ -67,6 +67,7 @@ import { registerMeRoutes } from "./me-routes.ts";
 import { registerGiftRoutes } from "./gift-routes.ts";
 import { registerGiftPages } from "./gift-pages.ts";
 import { registerWebRoutes } from "./web-routes.ts";
+import { registerChannelRoutes } from "./channel-routes.ts";
 import { webAsset } from "./web-app.ts";
 import { registerActionRoutes } from "./action-routes.ts";
 
@@ -853,6 +854,7 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
   registerMeRoutes(app, cp); // DR-0023: the web dashboard at /me
   if (cp.gifts) registerGiftRoutes(app, cp.gifts.routes); // M05: stock gifts
   if (cp.gifts) registerWebRoutes(app, { deps: cp.gifts.routes.deps }); // M07b: web sign-in, holdings, give
+  if (cp.gifts?.channels) registerChannelRoutes(app, cp.gifts.channels); // M08: Discord and LINE webhooks
   registerGiftPages(app); // M07: landing, approval, gift card, stats and legal pages
   // TODO(M05/M08): the public stats page is rewritten for gifts; Discord, Slack and LINE webhooks return in M08.
 

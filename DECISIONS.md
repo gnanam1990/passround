@@ -395,3 +395,36 @@ for v0.1 and listed for M09 hardening: link tokens are reusable for their 15 min
 else link first; the victim then sees `ALREADY_LINKED` and asks support); sessions cannot be revoked before their 30
 minutes; registration (attestation "none") does not prove possession of the key, so a user could link someone else's
 public key to their own chat id. They could then see that account's holdings, but could never sign for it.
+
+## M08 — Discord and LINE gifts (2026-11-28)
+
+**D-65 Which platforms.** Following S7: Discord and LINE are built behind `GIFTS_DISCORD_ENABLED` and
+`GIFTS_LINE_ENABLED`, both off by default. The owner turns Discord on only after reading Discord's developer policy.
+LINE is never for Japan. Slack is not built: its Marketplace guidelines list apps that "enable financial
+transactions, including cryptocurrency transactions" as unsuitable, and it was first on the cut list.
+
+**D-66 Membership is the signed event.** A Discord button click is an interaction signed by Discord (Ed25519 over the
+timestamp and raw body) that names its guild and channel. A LINE postback is a webhook signed with the channel secret
+that names its group. For a chat gift, the claim link is given only when that place equals the gift's chat, so no
+extra member lookup is needed. Identity is the platform's own user id, kept per channel (`discord`, `line`), so ids
+from different apps never mix.
+
+**D-67 Links stay private.** On Discord, every reply with a link is ephemeral. On LINE, links are pushed to the user
+privately. When the user has not added the bot as a friend, the group gets "Add me as a friend", never the link. LINE
+links carry `openExternalBrowser=1` (before the fragment) because passkeys do not work in LINE's in-app browser.
+
+**D-68 Cards.** Discord cards are edited in place as slots close; names and messages are escaped and mentions are off.
+LINE cannot edit messages, so its Flex card is posted once and not re-posted on every claim. Card message ids are kept
+as text and stored as bigint, because Discord ids do not fit a JS number. Notices go to every enabled channel through
+one combined sender, and each bot ignores other channels' gifts.
+
+**D-69 Commands.** Discord: `/give` (shares, stock, to: channel or link, or a person; slots, message, expires_days),
+`/claim code`, `/setup`. LINE: the Telegram `/give` text syntax (group or link; LINE cannot pick a person), `/claim
+CODE` and `/setup` in a private chat. The owner registers the Discord slash commands when creating the app
+(INTEGRATION M08).
+
+**D-70 Security review of M08.** No critical or high findings. Fixed: `/give` is limited per sender everywhere (not
+only per chat), and claim taps per user; LINE events are handled once by event id and dropped after 5 minutes (LINE
+signs no time); sender names and messages on cards are one line with links defanged; the webhook routes refuse a
+missing raw body. Known and accepted: a Discord click inside a thread names the thread, so it fails the membership
+check (closed, never open); LINE events in one delivery run one after another.

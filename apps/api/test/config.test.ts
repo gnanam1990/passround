@@ -168,3 +168,24 @@ describe("claim principal header (M06)", () => {
     expect(await resolve(req(`${token}x`, giftId))).toBeNull();
   });
 });
+
+describe("M08 gift channels", () => {
+  it("are off by default and need their credentials when switched on", () => {
+    expect(loadConfig(sepoliaEnv()).giftChannels).toEqual({ discord: null, line: null });
+    const on = loadConfig(
+      sepoliaEnv({
+        GIFTS_DISCORD_ENABLED: "true",
+        DISCORD_PUBLIC_KEY: "ab".repeat(32),
+        DISCORD_BOT_TOKEN: "discord-bot-token",
+        GIFTS_LINE_ENABLED: "true",
+        LINE_CHANNEL_SECRET: "line-secret",
+        LINE_CHANNEL_ACCESS_TOKEN: "line-token",
+      }),
+    ).giftChannels;
+    expect(on.discord).toMatchObject({ publicKey: "ab".repeat(32), apiBase: "https://discord.com/api/v10" });
+    expect(on.line).toMatchObject({ apiBase: "https://api.line.me" });
+    expect(() => loadConfig(sepoliaEnv({ GIFTS_DISCORD_ENABLED: "true", DISCORD_PUBLIC_KEY: "nope" }))).toThrow(
+      ConfigError,
+    );
+  });
+});

@@ -132,3 +132,12 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run apps/api/test/modules-load.test.ts` | 0 | 1: `pages.ts`, `me-routes.ts` and `server.ts` load from a clean checkout (no untracked `me.js`) |
 | `pnpm test:web` | 0 | 46 on desktop and Pixel 7, 16 of them new: setup link (registration sent, token removed, expired and already-linked messages), sign-in then holdings with copy and QR, empty holdings, give sheet preview (split and remainder, 140 counter, over-balance refused, server cap shown), the sender's per-slot list, a link gift claimed after signing in on the page; axe, 360 px and banned phrases on each |
 | `pnpm run ci` | 0 | Vitest 536, check:lift, forge, build |
+
+## M08 — Discord and LINE gifts (2026-11-28, local chain and test database with recorded platform APIs; no real app yet)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run apps/api/test/discord-gifts.test.ts` | 0 | 5 (one is the rate-limit test): links in card messages are defanged; `/give` answers privately with the approval link; once funded the card is posted once (notices once) with names, messages and mentions escaped; a click in that channel gets a personal claim link bound to the Discord user and channel, plus a setup link for first-timers; a click from another channel gets none; channel gifts need a server; unlinked senders are told to `/setup`; no banned phrase; PING answered only with a valid, fresh Ed25519 signature |
+| `vitest run apps/api/test/line-gifts.test.ts` | 0 | 5 (one is the replay test: a redelivered event is handled once, old events dropped): `/give` in a group pushes the approval privately; the Flex card is posted once; a postback from that group gets a personal claim link opening in the phone browser (`openExternalBrowser=1` before `#p=`); another group gets none; a user who has not added the bot gets "Add me as a friend" in the group and no link; `/setup` only privately; ordinary chat ignored; no banned phrase; webhook needs the HMAC signature |
+| `vitest run apps/api/test/config.test.ts` | 0 | the Discord and LINE flags are off by default and need their credentials when on |
+| `pnpm run ci` | 0 | Vitest 547, check:lift, forge, build |
