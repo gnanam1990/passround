@@ -1,6 +1,6 @@
 // Telegram rendering: HTML-escaped canonical projections. Every financial statement shown is a
 // projection of canonical intent state (INV-09); group chats get minimal, token-free messages.
-import { formatUnits } from "@passround/domain";
+import { formatAsset, type AssetUnits } from "@passround/domain";
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -58,9 +58,9 @@ export function shortId(intentId: string): string {
   return intentId.slice(2, 10);
 }
 
-export function renderStatus(p: StatusProjection, opts: { group: boolean }): string {
+export function renderStatus(p: StatusProjection, opts: { group: boolean; asset: AssetUnits }): string {
   const s = STATE_TEXT[p.state] ?? { label: "Unsupported state", detail: "This status is not supported here." };
-  const amount = `${formatUnits(BigInt(p.amountMinor))} ${escapeHtml(p.asset)}`;
+  const amount = escapeHtml(formatAsset(BigInt(p.amountMinor), opts.asset));
   if (opts.group) {
     return `Passround payment <code>${shortId(p.intentId)}</code>: <b>${escapeHtml(s.label)}</b>`;
   }
@@ -80,6 +80,7 @@ export interface DraftCard {
   expiresAt: string;
   risk: string;
   mode: "DIRECT" | "CLAIM";
+  asset: AssetUnits;
 }
 
 export function renderDraftCard(d: DraftCard, opts: { group: boolean }): string {
@@ -87,7 +88,7 @@ export function renderDraftCard(d: DraftCard, opts: { group: boolean }): string 
   return [
     "<b>Review payment</b>",
     `To: ${escapeHtml(d.recipientDisplay)} (${escapeHtml(d.mappingStatus)})`,
-    `Amount: ${formatUnits(BigInt(d.amountMinor))} USDC`,
+    `Amount: ${escapeHtml(formatAsset(BigInt(d.amountMinor), d.asset))}`,
     `Type: ${d.mode === "CLAIM" ? "Claim escrow (refundable after expiry)" : "Direct payment"}`,
     `Network: ${escapeHtml(d.network)}`,
     `Expires: ${escapeHtml(d.expiresAt)}`,

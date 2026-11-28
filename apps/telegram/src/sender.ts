@@ -1,7 +1,7 @@
 // Telegram outbox sender (FR-09, INV-09): renders the canonical projection carried by an outbox
 // message and maps Bot API outcomes to explicit delivery results. It never reads or changes money state.
 import type pg from "pg";
-import { readIdentity, TenantKeys, withTenantTx, type KeyMaterial } from "@passround/domain";
+import { readIdentity, TenantKeys, withTenantTx, type AssetUnits, type KeyMaterial } from "@passround/domain";
 import type { ChannelSender, DeliveryResult, OutboxMessage } from "@passround/reconciliation";
 import type { BotApiClient, InlineButton } from "./botapi.ts";
 import { miniAppUrl, renderStatus, shortId, type StatusProjection } from "./render.ts";
@@ -12,6 +12,8 @@ export interface TelegramSenderConfig {
   bot: BotApiClient;
   botUsername: string;
   approvalOrigin: string;
+  /** The asset this deployment moves, for amounts in messages. */
+  asset: AssetUnits;
 }
 
 /** DR-0057: the card shown for a step that needs the sender's passkey. */
@@ -40,7 +42,7 @@ export class TelegramChannelSender implements ChannelSender {
     const chatId = target.replace(/^TELEGRAM:/, "");
     const group = isGroupChat(chatId);
     const p = msg.payload as unknown as StatusProjection;
-    const text = renderStatus(p, { group });
+    const text = renderStatus(p, { group, asset: this.cfg.asset });
     const buttons: InlineButton[] = [];
     const deepLink = (kind: string) => `https://t.me/${this.cfg.botUsername}?start=${kind}_${shortId(p.intentId)}`;
     const page = (path: string) => miniAppUrl(this.cfg.approvalOrigin, path, msg.adapterAccountId);

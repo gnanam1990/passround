@@ -17,7 +17,8 @@
     "fastify": "5.12.8",
     "pg": "8.23.1",
     "qrcode-generator": "1.4.4",
-    "viem": "2.57.18"
+    "viem": "2.57.18",
+    "@passround/stocks": "workspace:*"
   },
   "devDependencies": {
     "@types/jsdom": "21.1.7",

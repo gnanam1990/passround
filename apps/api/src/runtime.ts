@@ -42,6 +42,7 @@ import {
 import { OutboxDispatcher } from "@passround/reconciliation";
 import { BotApiClient, TelegramChannelSender } from "@passround/telegram";
 import { loadMigrations } from "@passround/infra/migrate";
+import { STOCK_DECIMALS } from "@passround/stocks";
 import type { RuntimeConfig } from "./config.ts";
 import type { ControlPlane } from "./controlplane.ts";
 import { runLifecycleJobs } from "./jobs.ts";
@@ -135,6 +136,7 @@ export function buildRuntime(
     vault: a.vault,
     bindingRegistry: a.registry,
     usdc: a.usdc,
+    asset: { symbol: config.assetSymbol, decimals: Number(STOCK_DECIMALS) },
     entryPoint: a.entryPoint,
     paymaster: a.paymaster ?? undefined,
     // DR-0010: the V1 set until the preflight has confirmed the recorded extra channels onchain.
@@ -195,6 +197,7 @@ export function buildRuntime(
               bot: new BotApiClient(tg.botToken, tg.apiBase),
               botUsername: tg.botUsername,
               approvalOrigin: config.approvalOrigin,
+              asset: deployment.asset,
             }),
           }
         : {}),
@@ -265,16 +268,11 @@ export function buildRuntime(
     await code("RecipientBindingRegistry", a.registry);
     await code("PasskeyAccountFactory", a.factory);
     await code("SponsorPaymaster", a.paymaster);
-    // TODO(M02): stock tokens have 8 decimals and come from a per-asset allowlist. Until M02 replaces the
-    // single-asset model this lifted check stays, but it no longer blocks start-up.
-    await run(
-      "USDC reports 6 decimals",
-      async () => {
-        const d = await read<number>(a.usdc, erc20Abi, "decimals");
-        return Number(d) === 6 || `decimals() = ${d}`;
-      },
-      false,
-    );
+    // M02: the enabled asset must be a stock token: 8 decimals (02-TDD.md section 4). M03 checks every enabled asset.
+    await run(`${config.assetSymbol} reports ${STOCK_DECIMALS} decimals`, async () => {
+      const d = await read<number>(a.usdc, erc20Abi, "decimals");
+      return BigInt(d) === STOCK_DECIMALS || `decimals() = ${d}`;
+    });
     await run("ClaimVault uses this registry and this USDC", async () => {
       const [reg, asset] = await Promise.all([
         read<Address>(a.vault, ClaimVaultArtifact.abi, "bindingRegistry"),

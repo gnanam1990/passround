@@ -9,26 +9,23 @@ import {
   displayUsername,
   DOMAINS,
   DomainError,
-  formatUnits,
+  formatAsset,
   hexToBuf,
   historyLines,
   emailAlias,
   maskEmail,
   maskPhone,
-  parseRequestText,
   phoneAlias,
   projection,
   queueEmailInvite,
   queuePhoneInvite,
   recipientCommitmentFor,
   recordProvenUsername,
-  renderRequest,
   rowToIntent,
   tagHint,
   TenantKeys,
   transitionIntent,
   usernameOfWallet,
-  walletOfUsername,
   withTenantTx,
   type IntentRecord,
   type JournalDeps,
@@ -109,6 +106,11 @@ export class TelegramAdapter {
   constructor(readonly deps: TelegramAdapterDeps) {
     this.limiter = deps.limiter ?? new TokenBucket(10, 10 / 60);
     this.keys = new TenantKeys(deps.journal.keys, deps.tenantId);
+  }
+
+  /** The asset this deployment moves (symbol and decimals, for amounts in messages). */
+  private get asset() {
+    return this.deps.journal.deployment.asset;
   }
 
   private page(path: string, fragment?: string): string {
@@ -250,7 +252,9 @@ export class TelegramAdapter {
         await this.reply(m.chat.id, escapeHtml(cmd.reason));
         return { kind: "REJECTED_INPUT", reason: cmd.reason };
       case "SPLIT":
-        return this.handleRequestText(m, cmd.text);
+        // TODO(M06): group gifts come with /give (equal slots); the lifted /split only made pay links.
+        await this.reply(m.chat.id, "Splitting is not available here. Group gifts are coming with /give.");
+        return { kind: "REPLIED", command: "split" };
       case "HISTORY": {
         const w = await walletOf(
           this.deps.journal.pool,
@@ -260,7 +264,7 @@ export class TelegramAdapter {
         );
         const lines = w
           ? await withTenantTx(this.deps.journal.pool, this.deps.tenantId, (c) =>
-              historyLines(c, this.deps.tenantId, w.account),
+              historyLines(c, this.deps.tenantId, w.account, this.asset),
             )
           : [];
         await this.reply(
@@ -270,15 +274,9 @@ export class TelegramAdapter {
         return { kind: "REPLIED", command: "history" };
       }
       case "REQUEST":
-        // DR-0013: a request to an Passround username returns a pay link for the payer.
-        if (cmd.payerAlias.startsWith("tg:u:"))
-          return this.handleRequestText(
-            m,
-            `request @${cmd.payerAlias.slice(5)}.arc ${formatUnits(BigInt(cmd.amountMinor))} ${cmd.purpose}`,
-          );
         await this.reply(
           m.chat.id,
-          `${escapeHtml(recipientLabel(cmd.payerAlias))}: you were asked to pay ${formatUnits(BigInt(cmd.amountMinor))} USDC ` +
+          `${escapeHtml(recipientLabel(cmd.payerAlias))}: you were asked to pay ${escapeHtml(formatAsset(BigInt(cmd.amountMinor), this.asset))} ` +
             `(${escapeHtml(cmd.purpose)}). To pay, send /pay with the recipient and amount; you approve it privately with your passkey.`,
         );
         return { kind: "REPLIED", command: "request" };
@@ -289,7 +287,7 @@ export class TelegramAdapter {
           this.findIntent(c, m.from!.id, cmd.intentPrefix, cmd.intentPrefix ? undefined : m.chat.id),
         );
         const text = found.length
-          ? found.map((i) => renderStatus(projection(i, i.rowVersion), { group })).join("\n\n")
+          ? found.map((i) => renderStatus(projection(i, i.rowVersion), { group, asset: this.asset })).join("\n\n")
           : "No payments found for you here.";
         await this.reply(m.chat.id, text);
         return { kind: "REPLIED", command: "status" };
@@ -397,7 +395,7 @@ export class TelegramAdapter {
       // DR-0032: a Discord or Instagram name, or a phone number. The recipient proves it in that app.
       // Security scan 2026-11-26 F14: the reply is the same whether or not that identity already has a wallet, so
       // /pay cannot be used to find out who holds one.
-      const amount = formatUnits(r.intent.terms.amount);
+      const amount = formatAsset(r.intent.terms.amount, this.asset);
       // DR-0034: Passround may tell the number itself once the reservation is funded (if a template is set up).
       if (phone && r.invitationId)
         await withTenantTx(this.deps.journal.pool, this.deps.tenantId, (c) =>
@@ -426,7 +424,7 @@ export class TelegramAdapter {
     if (r.kind === "ACCEPTED" && r.invitationId) {
       // DR-0003 reservation: the sender approves holding the money now; the recipient connects a wallet.
       // No token in the shared chat: the deep link only opens a private chat where identity is checked.
-      const amount = formatUnits(r.intent.terms.amount);
+      const amount = formatAsset(r.intent.terms.amount, this.asset);
       await this.reply(
         m.chat.id,
         m.chat.type === "private"
@@ -443,7 +441,7 @@ export class TelegramAdapter {
       await this.reply(
         m.chat.id,
         m.chat.type === "private"
-          ? `${who} is trusted: once you approve, ${formatUnits(r.intent.terms.amount)} USDC goes straight to the ` +
+          ? `${who} is trusted: once you approve, ${formatAsset(r.intent.terms.amount, this.asset)} goes straight to the ` +
               "wallet you confirmed for them. It can't be undone."
           : `Payment <code>${shortId(r.intent.intentId)}</code> created. The sender approves it in a private chat with me.`,
       );
@@ -453,7 +451,7 @@ export class TelegramAdapter {
       // DR-0032: a Telegram name that already has a wallet is still held for the sender to release.
       await this.reply(
         m.chat.id,
-        `${who} already has a Passround wallet. Once you approve, ${formatUnits(r.intent.terms.amount)} USDC is held ` +
+        `${who} already has a Passround wallet. Once you approve, ${formatAsset(r.intent.terms.amount, this.asset)} is held ` +
           "and you release it to them with your passkey.",
       );
       return { kind: "INTENT_ACCEPTED", intentId: r.intent.intentId };
@@ -520,32 +518,6 @@ export class TelegramAdapter {
     return { kind: "REPLIED", command: "cancel" };
   }
 
-  /** DR-0013: `request @name.arc 10 …` and `split 30 … @a.arc …` only produce pay links; nothing is created. */
-  private async handleRequestText(m: TgMessage, text: string): Promise<AdapterOutcome> {
-    const cmd = parseRequestText(text);
-    if (!cmd) return { kind: "IGNORED", reason: "not a request" };
-    if (cmd.kind === "INVALID") {
-      await this.reply(m.chat.id, escapeHtml(cmd.reason));
-      return { kind: "REJECTED_INPUT", reason: "INVALID_REQUEST" };
-    }
-    const pool = this.deps.journal.pool;
-    const tenantId = this.deps.tenantId;
-    const w = await walletOf(pool, this.deps.journal.keys, tenantId, `tg:id:${m.from!.id}`);
-    if (!w) {
-      await this.reply(m.chat.id, "Set up your Passround wallet first: open /wallet in a private chat with me.");
-      return { kind: "REPLIED", command: cmd.kind.toLowerCase() };
-    }
-    const me = await withTenantTx(pool, tenantId, (c) => usernameOfWallet(c, tenantId, w.account));
-    const text2 = await renderRequest(cmd, {
-      origin: this.deps.approvalOrigin,
-      me,
-      exists: async (h) => !!(await withTenantTx(pool, tenantId, (c) => walletOfUsername(c, tenantId, h))),
-      walletLink: () => "open /wallet in a private chat with me",
-    });
-    await this.reply(m.chat.id, escapeHtml(text2));
-    return { kind: "REPLIED", command: cmd.kind.toLowerCase() };
-  }
-
   private async handleStart(m: TgMessage, payload: string | null): Promise<AdapterOutcome> {
     if (m.chat.type !== "private") {
       await this.reply(m.chat.id, "Open a private chat with me to continue.");
@@ -599,9 +571,11 @@ export class TelegramAdapter {
         await this.reply(m.chat.id, "No matching payment of yours was found.");
         return { kind: "REJECTED_INPUT", reason: "NOT_SENDER" };
       }
-      await this.reply(m.chat.id, renderStatus(projection(intent, intent.rowVersion), { group: false }), [
-        { text: "Review and approve", web_app: { url: this.page(`/approve/${intent.intentId}`) } },
-      ]);
+      await this.reply(
+        m.chat.id,
+        renderStatus(projection(intent, intent.rowVersion), { group: false, asset: this.asset }),
+        [{ text: "Review and approve", web_app: { url: this.page(`/approve/${intent.intentId}`) } }],
+      );
       return { kind: "REPLIED", command: "start-approve" };
     }
     if (payload?.startsWith("claim_")) {
@@ -619,9 +593,11 @@ export class TelegramAdapter {
         await this.reply(m.chat.id, "No payment of yours is waiting for release.");
         return { kind: "REJECTED_INPUT", reason: "NOT_RELEASABLE" };
       }
-      await this.reply(m.chat.id, renderStatus(projection(intent, intent.rowVersion), { group: false }), [
-        { text: "Confirm and release", web_app: { url: this.page(`/release/${intent.intentId}`) } },
-      ]);
+      await this.reply(
+        m.chat.id,
+        renderStatus(projection(intent, intent.rowVersion), { group: false, asset: this.asset }),
+        [{ text: "Confirm and release", web_app: { url: this.page(`/release/${intent.intentId}`) } }],
+      );
       return { kind: "REPLIED", command: "start-release" };
     }
     if (payload?.startsWith("refund_")) {
@@ -634,9 +610,11 @@ export class TelegramAdapter {
         await this.reply(m.chat.id, "No refundable payment of yours was found.");
         return { kind: "REJECTED_INPUT", reason: "NOT_REFUNDABLE" };
       }
-      await this.reply(m.chat.id, renderStatus(projection(intent, intent.rowVersion), { group: false }), [
-        { text: "Refund", web_app: { url: this.page(`/refund/${intent.intentId}`) } },
-      ]);
+      await this.reply(
+        m.chat.id,
+        renderStatus(projection(intent, intent.rowVersion), { group: false, asset: this.asset }),
+        [{ text: "Refund", web_app: { url: this.page(`/refund/${intent.intentId}`) } }],
+      );
       return { kind: "REPLIED", command: "start-refund" };
     }
     await this.reply(m.chat.id, HELP_TEXT, [await this.walletButtonFor(m.from!.id)]);
@@ -666,9 +644,11 @@ export class TelegramAdapter {
       return { kind: "REPLIED", command: "refund" };
     }
     for (const intent of due)
-      await this.reply(m.chat.id, renderStatus(projection(intent, intent.rowVersion), { group: false }), [
-        { text: "Refund", web_app: { url: this.page(`/refund/${intent.intentId}`) } },
-      ]);
+      await this.reply(
+        m.chat.id,
+        renderStatus(projection(intent, intent.rowVersion), { group: false, asset: this.asset }),
+        [{ text: "Refund", web_app: { url: this.page(`/refund/${intent.intentId}`) } }],
+      );
     return { kind: "REPLIED", command: "refund" };
   }
 
@@ -686,9 +666,11 @@ export class TelegramAdapter {
       return { kind: "REPLIED", command: "claims" };
     }
     for (const intent of found) {
-      await this.reply(m.chat.id, renderStatus(projection(intent, intent.rowVersion), { group: false }), [
-        { text: "Claim", web_app: { url: this.page(`/claim/${intent.intentId}`) } },
-      ]);
+      await this.reply(
+        m.chat.id,
+        renderStatus(projection(intent, intent.rowVersion), { group: false, asset: this.asset }),
+        [{ text: "Claim", web_app: { url: this.page(`/claim/${intent.intentId}`) } }],
+      );
     }
     return { kind: "REPLIED", command: "claims" };
   }

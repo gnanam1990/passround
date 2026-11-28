@@ -46,3 +46,17 @@ Test-first evidence: `packages/stocks/test/constants.test.ts` failed with "Canno
 before the constants existed; `check:lift` tests failed (37) once `docs/SPIKES.md` joined the clean fixture, then passed.
 
 No mainnet or Sepolia transaction was sent in M01 so far.
+
+## M02 — stock units and eligibility (2026-11-28)
+
+| Command | Exit | Result |
+|---|---|---|
+| `pnpm check:lift` / `verify` / `format` / `lint` / `typecheck` / `migrate:check` / `build` | 0 | clean |
+| `pnpm test` | 0 | Vitest: 31 files, 346 tests (new: stocks units 63 + registry 7, eligibility 28, domain money 4, hygiene 9) |
+| `pnpm test:contracts` | 0 | forge: 78 passed (new: `TypedData.t.sol` 2), fork suite skipped without `BASE_FORK_RPC` |
+| `forge script script/TypedDataVectors.s.sol` | 0 | wrote `typed-data-vectors.json`; TypeScript `hashTypedData` gives the same ticket and verdict digests |
+| `pnpm test:web` | 0 | Playwright 12 passed |
+
+Test-first evidence: `units.test.ts` failed with "toUIAmount is not a function", `registry.test.ts` with
+"Cannot read properties of undefined (reading 'load')", `eligibility.test.ts` with "Cannot find module", and
+`money-hygiene.test.ts` failed on the USDC helpers in domain money code, before each implementation.

@@ -133,3 +133,32 @@ the S1 SpikeVault only). Neither is the owner, deployer, relayer or signer key o
 and CI are green and every Definition of Done line that does not need the owner is met. Lines that need the owner or a
 live network move to `INTEGRATION.md`, grouped by module, with steps and checks. The integration phase starts by
 7 Dec 2026. Nothing is spent, deployed or signed up for before then.
+
+## M02 — stock units and eligibility (2026-11-28)
+
+**D-25 Units and splits.** `packages/stocks` does all maths in `bigint`: `toUIAmount`/`fromUIAmount` floor exactly as
+the vectors say, `splitRaw` refuses 0 or more than 50 slots, a zero per-slot amount and a per-slot amount above uint96.
+`parseShares` takes at most 8 decimal places and refuses signs, exponents, separators and zero.
+
+**D-26 Registry trusts the chain, not the API, for multipliers.** The Tokenized Stocks API returns `multiplier` as a
+JSON float; the registry ignores it and `readMultiplier` reads `uiMultiplier()` onchain. Records without an address are
+skipped; a record with a bad address or decimals other than 8 fails the load; a repeated page token fails the load.
+
+**D-27 Corporate-action ids** come from the UUID at the end of the `Announcement` URI (the event's own `id` field is
+kept for display only). Only `ANNOUNCED` and `APPLIED` statuses are accepted.
+
+**D-28 Eligibility details.** Countries are checked against the 249 ISO 3166-1 alpha-2 codes (case-insensitive).
+Cloudflare's `XX` (no country) and `T1` (Tor) signals count as unknown, so with `ALLOW_UNKNOWN_SIGNAL=false` they give
+`RETRY SIGNAL_UNKNOWN`. A verdict's `reason` is `keccak256` of a final reason's name; retryable reasons can never be
+put in a verdict. `identity = keccak256(abi.encode(bytes4 channel, string platformUserId, bytes32 salt))`.
+
+**D-29 Typed data shared with the vault.** `PassroundTypes.sol` now holds the EIP-712 domain, `ClaimTicket` and
+`IneligibleVerdict` typehashes and hash helpers. `contracts/script/TypedDataVectors.s.sol` writes
+`docs/build-pack/08-reference/schemas/typed-data-vectors.json`; a forge test and a Vitest test both check it.
+
+**D-30 Asset-aware money; dead pay-link features removed.** `DeploymentConfig` has `asset: { symbol, decimals }`;
+amounts in reviews, chat cards and history are formatted from it. `DevToken` is now 8 decimals. The 6-decimal start-up
+check is replaced by a required "asset reports 8 decimals" check, and the server reads `ASSET_SYMBOL`. The lifted
+`request`/`split` chat commands only produced links to the public pay pages already removed in M00, so they were
+deleted (`/split` answers with a pointer to `/give`). The Telegram `/pay` parser still reads 6-place amounts; M06
+replaces `/pay` with `/give` in shares.

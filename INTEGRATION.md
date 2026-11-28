@@ -42,3 +42,9 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
   one with `GET /v1/tokenized-stocks/corporate-actions/{id}`, and check it matches the onchain multiplier.
 - [ ] **S7 Discord.** Owner reads https://support-dev.discord.com/hc/articles/8563934450327 and the Monetization Policy in
   a browser and decides yes or no for the Discord adapter (D-15).
+
+## M02 — stock units and eligibility
+- [ ] **Registry against the live API.** `Registry.load(fetch)` with the real `fetch` and the default base URL loads
+  every page; NVDAc, TSLAc and AAPLc are found with 8 decimals. No owner action (read-only).
+- [ ] **Multiplier against the chain.** With the RPC provider: `readMultiplier` for NVDAc matches
+  `cast call <NVDAc> "uiMultiplier()(uint256)"`.

@@ -6,5 +6,8 @@
   "description": "Stock registry, raw/UI unit maths and corporate-action reader. Pure, bigint only.",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "viem": "2.57.18"
   }
 }

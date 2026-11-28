@@ -56,6 +56,9 @@ importers:
       '@passround/reconciliation':
         specifier: workspace:*
         version: link:../../packages/reconciliation
+      '@passround/stocks':
+        specifier: workspace:*
+        version: link:../../packages/stocks
       '@passround/telegram':
         specifier: workspace:*
         version: link:../telegram
@@ -187,6 +190,15 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
 
+  packages/eligibility:
+    dependencies:
+      '@passround/stocks':
+        specifier: workspace:*
+        version: link:../stocks
+      viem:
+        specifier: 2.57.18
+        version: 2.57.18(typescript@5.9.3)
+
   packages/policy:
     dependencies:
       '@passround/chain':
@@ -220,7 +232,11 @@ importers:
         specifier: 2.57.18
         version: 2.57.18(typescript@5.9.3)
 
-  packages/stocks: {}
+  packages/stocks:
+    dependencies:
+      viem:
+        specifier: 2.57.18
+        version: 2.57.18(typescript@5.9.3)
 
 packages:
 
