@@ -1,0 +1,30 @@
+{
+  "accounts": {
+    "a": "0xFAB9B7f61DcCFa3a6c93D7b579e5FaD158e2387c",
+    "b": "0x76f6B4d6459229C9Eb29490B6233FF6c9f7Df3A0"
+  },
+  "giftId": "0xa8087d73830cac9730232c9fb4e3a1e75b3865564ff1b3f753487ecb184167d0",
+  "perSlot": "10000000",
+  "txs": {
+    "mint": "0x55e8f23a08c9758d584948d0d3f55181d352a962c714e0957cfa805f3546f9f6",
+    "fund": "0xb97c0b55904d1f5b09ad0e9890599efe1d82ac6e6bb84fb52a93ea0c35041783",
+    "claim": "0x6acf790a10fa15df2d01e7ed6f969eea1198361fece39284572c2353d6417f6c",
+    "refund": "0x423e07c8c6fcf2686457d3ae1848b87ccb3623aaeef68879644dddc8541dc7f2"
+  },
+  "decodedBuilderCodes": {
+    "fund": "bc_lnjcchzy",
+    "claim": "bc_lnjcchzy",
+    "refund": "bc_lnjcchzy"
+  },
+  "builderCodeMatches": true,
+  "balances": {
+    "a": "10000000",
+    "b": "10000000",
+    "vault": "0"
+  },
+  "slotStates": {
+    "0": 2,
+    "1": 3
+  },
+  "note": "The scripted run's expiry wait hit a transient RPC error after the claim; the refund and checks were finished by a resume script."
+}

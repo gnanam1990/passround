@@ -1,0 +1,10 @@
+{
+  "assets": [{ "address": "0xb20000000000000000000095149dE59BfCB3259E", "symbol": "PRTST" }],
+  "chainId": 84532,
+  "deployedAt": "2026-11-28T14:24:16Z",
+  "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+  "factory": "0x90a1EAfe8A64b7416Af2d6AD4003D66Ca43c1c53",
+  "network": "base-sepolia",
+  "paymaster": "0x64cA19fed8A6C87411C42E7Ec879a33DF610Eee7",
+  "vault": "0x23DD74Cb889f270BD0dB2145A858e4912072db7A"
+}

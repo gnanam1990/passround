@@ -479,3 +479,11 @@ factory (code and EntryPoint), gift vault code, paymaster code, owner = relayer,
 bundler, gas caps, the gift vault as a sponsored call target, schema, tenant ACTIVE and relayer gas. A fresh database
 is set up with `pnpm exec tsx --env-file=.env apps/api/scripts/setup-tenant.ts` (migrations, the tenant, and a Telegram
 adapter account whose id is the webhook path; safe to run again). The old ClaimVault and registry are not deployed.
+
+**D-78 Sepolia run notes.** (1) The sequencer endpoint `https://sepolia-sequencer.base.org` accepts
+`eth_sendRawTransaction` and refuses reads (HTTP 403 `rpc method is not allowed`), which matches D-37: the relayer's
+`acceptOwnership` was sent only there and was mined. `cast publish` reports a 403 because it also reads, so a sender
+must read through the RPC provider and send through the sequencer. (2) The scripted gift run's expiry wait failed on a
+single RPC read (then on a local DNS outage) after fund and claim had been mined. The refund, the slot-state check and
+the Builder Code check were finished by a resume step that reads the gift from the fund transaction and retries reads.
+The scripted run itself still has no retries in its wait loop; that is a follow-up.

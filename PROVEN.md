@@ -194,3 +194,31 @@ outbox test failed on a bigint in a log field (fixed by logging strings).
 | `vitest run apps/api/test/gifts-only.test.ts` | 1, then 0 | 10 on anvil + Postgres, written first (all 9 first ones failed on `USDC_ADDRESS is required`): the config loads with only the gift settings (`payments: false`); half of the old contracts is refused; the preflight passes with no ClaimVault, registry, binding signer, payment policy or USDC check, and adds "gift vault has code" and "paymaster sponsors calls to the gift vault"; old payment routes answer 404 while health and gift stats answer 200; a Telegram update needs the webhook secret and goes only to the gift bot; start-up is refused when the gift vault or the factory has no code, the paymaster is not owned by the relayer, its gas caps are too low, or its deposit is 0 |
 | `vitest run apps/api/test/setup-tenant.test.ts` | 1, then 0 | 2, written first (module missing): the tenant and one Telegram adapter are created once and a second run returns the same adapter id; no adapter without Telegram; a bad tenant id is refused |
 | `pnpm run ci` | 0 | Vitest 569, check:lift, forge, build |
+
+## Integration — Base Sepolia run (2026-11-28, chain 84532)
+
+Every transaction succeeded (status 1). Keys, tokens and RPC URLs were never printed; the run spent about 0.00064 ETH
+of the deployer's 0.1001 ETH.
+
+| Step | Transaction | Notes |
+|---|---|---|
+| S3 `createB20` (PRTST, 8 decimals, MINT and OPERATOR roles to the deployer) | [`0xbbdca4d9…7c47`](https://sepolia.basescan.org/tx/0xbbdca4d998b6f4aa56bf22d81ef854853e84c3007322ad1b9f4cf92692607c47) | 252,385 gas |
+| S3 `updateUIMultiplier(1.05e18, now + 120 s)` | [`0x837a72d3…283f`](https://sepolia.basescan.org/tx/0x837a72d3d1a04960b92b922b97188df4d541c1a12f41a740297a2765c970283f) | 49,476 gas; reads back 1.05e18 |
+| Deploy `PasskeyAccountFactory` | [`0x6b87538e…ba7f`](https://sepolia.basescan.org/tx/0x6b87538efc77b022e4ff4790dd34d7980d8b15472a71d8effd1c708aa1ddba7f) | 1,760,042 gas |
+| Deploy `SponsorPaymaster` | [`0x7782cba8…0b9d`](https://sepolia.basescan.org/tx/0x7782cba85c473ce84c53e711706ac70773a9c877cf628e98e186bdedb56d0b9d) | 1,652,479 gas |
+| Deploy `PassroundVault` | [`0x1507eba5…9998`](https://sepolia.basescan.org/tx/0x1507eba5bfd2fdc4e3a92c30227c24e7b93bdedff9a16f239d7327f47ab79998) | 3,111,751 gas |
+| Paymaster `setBundler(relayer)` | [`0xa2c9483e…d60e`](https://sepolia.basescan.org/tx/0xa2c9483e838acb885e74816481f0f9bbe39cc3a737e864bba136082ddc07d60e) | 47,805 gas |
+| Paymaster `setCallTarget(vault)` | [`0x32a2e926…1aae`](https://sepolia.basescan.org/tx/0x32a2e92614e67c0c943f3c0b8a0ea3debc379cc48ae1840d8ecab3c3a2ab1aae) | 47,882 gas |
+| Paymaster `setApproveToken(PRTST)` | [`0x8c85a2bb…c4a0`](https://sepolia.basescan.org/tx/0x8c85a2bb74d5c3786e428fc9fb4ebc4cff5da9c32100d0fae40ceaf1977ec4a0) | 47,716 gas |
+| Paymaster `deposit` 0.0003 ETH | [`0xca4b3053…51a9`](https://sepolia.basescan.org/tx/0xca4b30537b12f988a07120445f4aa95bb258fca531a37c284cbf1adecbea51a9) | 55,068 gas |
+| Paymaster `transferOwnership(relayer)` | [`0x868903be…2a73`](https://sepolia.basescan.org/tx/0x868903be44df6c91e3ea9bfd4114c55fa9b36eaff2cf8a19c2f9bb19b1072a73) | 47,825 gas |
+| Fund the relayer 0.0003 ETH | [`0xf0197883…0d84`](https://sepolia.basescan.org/tx/0xf01978832d550b931d96123d20b392d69d2f3a7c62949e2d9f70cce827860d84) | 21,000 gas |
+| Paymaster `acceptOwnership` by the relayer, sent only through the sequencer endpoint | [`0xd5487976…a1d4`](https://sepolia.basescan.org/tx/0xd54879763e24f29f8a297a55aad95163223f09fc842cb2f51afeeb863f5fa1d4) | 28,376 gas; `owner()` is the relayer |
+| Gift run: mint 0.2 PRTST to account A | [`0x55e8f23a…f9f6`](https://sepolia.basescan.org/tx/0x55e8f23a08c9758d584948d0d3f55181d352a962c714e0957cfa805f3546f9f6) | account A `0xFAB9…387c` (counterfactual) |
+| Gift run: fund a 2-slot gift (A's first user op, account deployed, paymaster paid) | [`0xb97c0b55…1783`](https://sepolia.basescan.org/tx/0xb97c0b55904d1f5b09ad0e9890599efe1d82ac6e6bb84fb52a93ea0c35041783) | gift `0xa8087d73…67d0`, 0.1 PRTST per slot |
+| Gift run: B claims slot 0 with a ticket (B's first user op) | [`0x6acf790a…7f6c`](https://sepolia.basescan.org/tx/0x6acf790a10fa15df2d01e7ed6f969eea1198361fece39284572c2353d6417f6c) | account B `0x76f6…f3A0` |
+| Gift run: `refundExpired` slot 1 after expiry (relayer) | [`0x423e07c8…c7f2`](https://sepolia.basescan.org/tx/0x423e07c8c6fcf2686457d3ae1848b87ccb3623aaeef68879644dddc8541dc7f2) | 98,033 gas |
+
+Checks after the run (`deployments/base-sepolia.gift-run.json`): `slotState` 0 = CLAIMED (2), 1 = REFUNDED_EXPIRED (3);
+balances A 0.1 PRTST, B 0.1 PRTST, vault 0; `decodedBuilderCodes` fund, claim and refund all equal `BUILDER_CODE`
+(S5, onchain half); paymaster deposit 0.000277 ETH left after sponsoring two account-creating user ops.
