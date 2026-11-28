@@ -104,3 +104,11 @@ compile before `callsAllowed` existed.
 Test-first evidence: each gift test file was written before its module and first failed with "Cannot find module";
 the claim tests then failed on a stale cached head in the reconciler (fixed by reading the head uncached), and the
 outbox test failed on a bigint in a log field (fixed by logging strings).
+
+## M06 — Telegram gifts and group slots (2026-11-28, local chain and test database; no real bot or group yet)
+
+| Command | Exit | Result |
+|---|---|---|
+| `vitest run apps/telegram/test/gift-bot.test.ts` | 0 | 4 on anvil + Postgres with a recorded Bot API: `/give` in a group drafts and DMs the approval; once funded the card is posted once with a Claim button; a member gets a personal claim link, someone who left the group does not; a claim edits the card in place (2 of 3 left); one claim per Telegram user per gift; a refusal and an expiry DM the sender; notices are sent once; `/give` is limited per group |
+| `vitest run apps/telegram/test/gift-text.test.ts` | 0 | 21: /give parsing (group, reply, link, mention, refusals with hints), escaping of names and messages, microcopy, banned phrases |
+| `vitest run packages/gifts/test/telegram-links.test.ts` | 0 | 5: claim principal tokens (gift-bound, expiring, unforgeable), account directory, sender reference |

@@ -116,6 +116,11 @@ describe("check-lift", () => {
     expect(forbiddenStrings()).toEqual(expect.arrayContaining([ARC_CHAIN_ID, ARC_RPC]));
   });
 
+  it("allows public evidence screenshots under docs/evidence-public/ (M06), but not other docs folders", () => {
+    expect(run({ ...clean, "docs/evidence-public/m06-group-card.png": "png" })).toEqual([]);
+    expect(run({ ...clean, "docs/evidence/m06.png": "png" })).toHaveLength(1);
+  });
+
   it("passes on this repository's tree", () => {
     const files = listRepoFiles();
     expect(files.length).toBeGreaterThan(0);

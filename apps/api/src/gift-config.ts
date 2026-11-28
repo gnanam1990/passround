@@ -12,6 +12,8 @@ export interface GiftConfig {
   complianceKey: Hex;
   identitySalt: Hex;
   challengeKey: Hex;
+  /** Signs the chat adapters' claim principals (derived from the identity salt). */
+  principalKey: Hex;
   internalToken: string;
   excludedCountries: string[];
   allowUnknownSignal: boolean;
@@ -108,6 +110,11 @@ export function loadGiftConfig(env: NodeJS.ProcessEnv, ctx: GiftConfigContext, p
     challengeKey: HEX32.test(salt)
       ? (`0x${createHmac("sha256", Buffer.from(salt.slice(2), "hex"))
           .update("claim-challenge")
+          .digest("hex")}` as Hex)
+      : ("0x" as Hex),
+    principalKey: HEX32.test(salt)
+      ? (`0x${createHmac("sha256", Buffer.from(salt.slice(2), "hex"))
+          .update("claim-principal")
           .digest("hex")}` as Hex)
       : ("0x" as Hex),
     internalToken,

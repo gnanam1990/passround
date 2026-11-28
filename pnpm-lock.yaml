@@ -93,15 +93,24 @@ importers:
 
   apps/telegram:
     dependencies:
+      '@passround/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
       '@passround/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@passround/gifts':
+        specifier: workspace:*
+        version: link:../../packages/gifts
       '@passround/policy':
         specifier: workspace:*
         version: link:../../packages/policy
       '@passround/reconciliation':
         specifier: workspace:*
         version: link:../../packages/reconciliation
+      '@passround/stocks':
+        specifier: workspace:*
+        version: link:../../packages/stocks
       pg:
         specifier: 8.23.1
         version: 8.23.1

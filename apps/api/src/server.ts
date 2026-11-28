@@ -338,6 +338,10 @@ export function buildServer(cp: ControlPlane): FastifyInstance {
         approvalOrigin: cp.approvalOrigin,
         limiter: telegramLimiter,
         emailPayments: false,
+        // M06: gift commands go to the gift bot when gifts run for this tenant.
+        ...(cp.gifts?.telegramBot && cp.gifts.deps.tenantId === route.tenantId
+          ? { giftBot: cp.gifts.telegramBot as { handleMessage(m: unknown): Promise<boolean> } }
+          : {}),
         // DR-0060: where to tell this wallet about a website sign-in.
         onPrivateChat: async (userId, chatId) => {
           const w = await linkedIdentityOf(cp.pool, cp.material, route.tenantId, `tg:id:${userId}`);

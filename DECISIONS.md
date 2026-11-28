@@ -310,3 +310,25 @@ an expiry read error is isolated per gift and notice sends time out after 15 s; 
 shared `corporate_actions` and `chain_cursors` tables. Accepted: the relayer nonce queue is per process, which matches
 the lifted single-sender lease (only one process holds the relayer key at a time); the M06 claim principal must
 normalize platform ids the same way drafts do and must never log a link secret.
+
+## M06 — Telegram gifts and group slots (2026-11-28)
+
+**D-51 Claim through a private chat, not a Mini App.** With a plain bot (D-14) a group card's URL button is the same
+for everyone, so the Claim button opens a private chat with the bot (`/start g_<code>`). There the bot knows the
+Telegram user id, checks group membership with `getChatMember` for group gifts, and replies with a personal claim link
+whose URL fragment holds a signed claim principal (gift-bound, 15 minutes, HMAC keyed from the identity salt). The claim
+page sends it in the `passround-claim` header; the API turns it into the principal the claim services trust. One claim
+per Telegram user per gift follows from the identity commitment (M05).
+
+**D-52 /give.** `/give <shares> <TICKER>` then `to this group N slots`, `link`, or a reply to someone's message (or a
+text mention) for one person; optional `"message"`, `opens YYYY-MM-DD HH:MM` (UTC) and `expires Nd`. Plain `@names`
+are refused with a hint: a bot cannot turn a username into a user id. Group gifts can only be made in the group, and the
+bot posts a card only in the chat the gift was made in. `/give` is limited per chat (5 a minute). The sender approves
+in a private message (approval page in M07); nothing moves until then.
+
+**D-53 Cards and notices.** The card follows the microcopy (04-UIUX-SPEC 5), escapes the sender's name and message,
+and is edited in place as slots close; the group never sees a refusal reason. Refunds, expiry and corporate actions go
+to the sender by DM. A test checks every bot text against the banned-phrase list. Chat users are linked to passkey
+accounts in `gift_accounts` (migration 0003; the web setup page that creates the link is M07). Link gifts are opened on
+the web without Telegram (M07); `/gifts` points to the web page to manage or cancel. Public screenshots may go in
+`docs/evidence-public/` (check:lift allows that folder only).
