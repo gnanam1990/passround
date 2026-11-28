@@ -269,6 +269,68 @@
       "name": "PASSROUND_LOG_STDOUT",
       "secret": false,
       "required": false
+    },
+    {
+      "name": "GIFT_VAULT_ADDRESS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "GIFT_ASSETS",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "GIFT_VAULT_START_BLOCK",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "COMPLIANCE_SIGNER_KEY_REF",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "COMPLIANCE_SIGNER_PRIVATE_KEY",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "IDENTITY_SALT",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "GIFT_INTERNAL_TOKEN",
+      "secret": true,
+      "required": false
+    },
+    {
+      "name": "EXCLUDED_COUNTRIES",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "ALLOW_UNKNOWN_SIGNAL",
+      "secret": false,
+      "required": false,
+      "allowed": ["true", "false"]
+    },
+    {
+      "name": "COUNTRY_SIGNAL_SOURCE",
+      "secret": false,
+      "required": false,
+      "allowed": ["cloudflare", "none"]
+    },
+    {
+      "name": "PUBLIC_BASE_URL",
+      "secret": false,
+      "required": false
+    },
+    {
+      "name": "EDGE_SHARED_SECRET",
+      "secret": true,
+      "required": false
     }
   ]
 }

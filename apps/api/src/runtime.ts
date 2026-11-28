@@ -7,6 +7,7 @@ import { erc20Abi, http, type Address } from "viem";
 import type { FastifyInstance } from "fastify";
 import {
   baseChain,
+  baseNetwork,
   ChainReader,
   ClaimVaultArtifact,
   EoaRelayer,
@@ -48,6 +49,7 @@ import type { ControlPlane } from "./controlplane.ts";
 import { runLifecycleJobs } from "./jobs.ts";
 import { buildServer } from "./server.ts";
 import { runWorkersOnce } from "./workers.ts";
+import { buildGiftRuntime } from "./gift-runtime.ts";
 import { SenderLease } from "./sender-lease.ts";
 import {
   openPaymentsOnOtherVaults,
@@ -175,7 +177,26 @@ export function buildRuntime(
   // DR-0021: proving non-occurrence (FAILED) needs two independent readers outside a local chain.
   const reconciler = { pool, readers, minReadersForNonOccurrence: config.environment === "local" ? 1 : 2 };
   const tg = config.telegram;
+  // M05: stock gifts, when a gift vault is configured.
+  const gifts = config.gifts
+    ? buildGiftRuntime({
+        config: config.gifts,
+        pool,
+        tenantId: config.tenantId,
+        chain,
+        rpcUrl: config.rpcPrimary,
+        chainId: config.chainId,
+        local: config.environment === "local",
+        relayerKey: config.relayerKey,
+        addresses: { entryPoint: a.entryPoint, factory: a.factory, paymaster: a.paymaster ?? a.entryPoint },
+        rp: { origin: config.approvalOrigin, rpId: config.rpId },
+        builderCode: config.builderCode,
+        explorer: baseNetwork(config.chainId)?.explorer ?? "http://localhost",
+        log,
+      })
+    : undefined;
   const cp: ControlPlane = {
+    ...(gifts ? { gifts } : {}),
     pool,
     material,
     deployment,

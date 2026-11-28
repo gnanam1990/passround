@@ -94,3 +94,60 @@ describe("server config on Base", () => {
     expect(Object.keys(loadConfig(sepoliaEnv()))).not.toContain("nativeGasIsUsdc");
   });
 });
+
+describe("gift settings", () => {
+  const gifts = (over: Record<string, string | undefined> = {}) =>
+    sepoliaEnv({
+      GIFT_VAULT_ADDRESS: A(0xf5),
+      GIFT_ASSETS: `PRTST:${A(0xb2)}`,
+      GIFT_VAULT_START_BLOCK: "123",
+      COMPLIANCE_SIGNER_KEY_REF: "env:TEST_COMPLIANCE_KEY",
+      TEST_COMPLIANCE_KEY: hexKey(),
+      IDENTITY_SALT: hexKey(),
+      GIFT_INTERNAL_TOKEN: "t".repeat(40),
+      PUBLIC_BASE_URL: "https://app.passround.test/",
+      EDGE_SHARED_SECRET: "e".repeat(40),
+      ...over,
+    });
+
+  it("are off without a gift vault", () => {
+    expect(loadConfig(sepoliaEnv()).gifts).toBeNull();
+  });
+
+  it("read the vault, assets, signer and rules", () => {
+    const g = loadConfig(gifts()).gifts!;
+    expect(g.vault.toLowerCase()).toBe(A(0xf5));
+    expect(g.assets).toEqual([{ symbol: "PRTST", address: expect.stringMatching(/^0x/) }]);
+    expect(g.startBlock).toBe(123n);
+    expect(g.excludedCountries).toEqual(["US", "GB", "CU", "IR", "KP", "SY"]);
+    expect(g.allowUnknownSignal).toBe(false);
+    expect(g.countrySignal).toBe("cloudflare");
+    expect(g.publicBaseUrl).toBe("https://app.passround.test");
+    expect(g.challengeKey).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(g.challengeKey).not.toBe(g.identitySalt);
+  });
+
+  it.each([
+    [{ GIFT_ASSETS: "PRTST" }, "GIFT_ASSETS must be SYMBOL:0xaddress pairs separated by commas"],
+    [{ COMPLIANCE_SIGNER_KEY_REF: undefined }, "COMPLIANCE_SIGNER_KEY_REF is required for gifts"],
+    [{ IDENTITY_SALT: "0x1234" }, "IDENTITY_SALT must be 32 random bytes as 0x-prefixed hex"],
+    [{ GIFT_INTERNAL_TOKEN: "short" }, "GIFT_INTERNAL_TOKEN must be at least 32 characters"],
+    [{ EXCLUDED_COUNTRIES: "US,XX" }, "EXCLUDED_COUNTRIES must be ISO 3166-1 alpha-2 codes separated by commas"],
+    [{ ALLOW_UNKNOWN_SIGNAL: "maybe" }, "ALLOW_UNKNOWN_SIGNAL must be true or false"],
+    [{ PUBLIC_BASE_URL: "http://plain.test" }, "PUBLIC_BASE_URL must be https on Base"],
+    [
+      { EDGE_SHARED_SECRET: undefined },
+      "EDGE_SHARED_SECRET (32+ characters) is required with COUNTRY_SIGNAL_SOURCE=cloudflare",
+    ],
+  ])("refuse %j", (over, message) => {
+    expect(problems(gifts(over))).toContain(message);
+  });
+
+  it("refuse a compliance signer that is the relayer key, without printing it", () => {
+    const env = gifts();
+    env.TEST_COMPLIANCE_KEY = env.TEST_RELAYER_KEY;
+    const p = problems(env);
+    expect(p).toContain("the compliance signer must be its own key (not the relayer or binding signer)");
+    expect(JSON.stringify(p)).not.toContain(env.TEST_RELAYER_KEY!.slice(2));
+  });
+});

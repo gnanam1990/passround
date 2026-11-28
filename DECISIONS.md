@@ -257,3 +257,56 @@ key signs; the server refuses plain-http RPC URLs on Base; the paymaster masks t
 Accepted for now and tracked for M09: the relayer EOA must be used only for the EntryPoint and the vault and kept with a
 small balance (a contract it calls could submit a sponsored op it holds, bounded by the gas caps); the deployer owns the
 paymaster on Sepolia, and mainnet moves paymaster and vault ownership to a multisig.
+
+## M05 — gift, claim and keeper services (2026-11-28)
+
+**D-44 The relayer owns the paymaster.** The server sponsors each new sender and receiver account once
+(`setSponsored`) with the relayer key, so `DeployBase` offers the paymaster's ownership to the relayer (two-step) and
+the relayer accepts in an integration step. The relayer already pays gas and is the only allowlisted bundler; the
+paymaster deposit stays small. Relayer sends are serialized in-process (`serialRelay`) so routes and workers never race
+for a nonce.
+
+**D-45 A new gift package beside the lifted payment code.** `packages/gifts` holds drafts, approvals, claims, the
+reconciler, workers, cards and stats, on the new tables in `0002_gifts` (TDD 7.1 plus `gift_approvals`,
+`gift_notices` and `chain_cursors`; every tenant table has row-level security like 0001). The lifted intent, approval
+and outbox code (single-asset vault, USDC) is left in place and untouched; gifts do not use it.
+
+**D-46 Passkeys are checked against the account's own key.** For both the sender's approval and the receiver's claim,
+the P-256 key is read from the deployed account (`qx`/`qy`) or from the factory call in initCode, checked against the
+factory's address derivation; a client can never supply a different key for an account. Operations are simulated
+before relaying; a failed simulation leaves the approval retryable. Claim challenges are single-use HMAC tokens (5
+minutes) whose hash is the WebAuthn challenge, consumed in the lifted `used_challenges` table. No sign counter is kept
+for gift passkeys (single-use challenges already stop replays).
+
+**D-47 Claim order.** Audience (named person, chat member as the adapter saw it, or link secret) and one-slot-per-
+identity come first, then the 20-attempts-per-hour limit and the gift window. Final refusals (decline, declared
+excluded country, under 18) and country-signal retries need no passkey; only an eligible claim needs one, because the
+token-policy check needs the receiving account. A final refusal is a signed verdict sent by the relayer at once; the
+refused identity cannot take another slot of the same gift (the vault enforces the same). Ticket and verdict times use
+chain time so the vault's checks always agree.
+
+**D-48 Workers and data.** The reconciler reads vault events from a cursor in bounded chunks behind a safe head (0
+confirmations locally, 2 on Base) and is idempotent. The expiry refunder asks the chain which slots are still open, so a
+restart never double-refunds. Corporate actions are recorded per asset and notified once per open gift. Notices back
+off 1, 2, 4 ... minutes and stop after 8 attempts. Eligibility rows are deleted 30 days after their gift closes. Stats
+are counted from vault events, cached for a minute.
+
+**D-49 HTTP surface and wiring.** New routes answer `{ ok, data, error }`; bodies are checked with the build pack's
+schemas (copied into `packages/gifts/schemas`, a drift test keeps them identical) by a small validator that throws on
+any keyword it does not support. Path parameters have strict patterns. The only location input is `CF-IPCountry`; the
+IP is never read. Gifts turn on with `GIFT_VAULT_ADDRESS` and its settings (compliance signer by reference,
+`IDENTITY_SALT`, from which the claim-challenge key is derived, `GIFT_INTERNAL_TOKEN`, `EXCLUDED_COUNTRIES`,
+`ALLOW_UNKNOWN_SIGNAL`, `COUNTRY_SIGNAL_SOURCE`, `PUBLIC_BASE_URL`). The chat adapters plug in the sender directory,
+the claim principal and the notice sender in M06; until then drafts answer `UNKNOWN_SENDER` and claims 401.
+`GET /v1/me/holdings` comes with the web app in M07.
+
+**D-50 Security review of M05 (independent reviewer, no HIGH or CRITICAL).** Fixed: `CF-IPCountry` is trusted only
+when the request carries the edge's shared secret (`EDGE_SHARED_SECRET`, added by a Cloudflare transform rule), so a
+direct request to the origin cannot fake its country; passkey-free refusals are capped at half a gift's slots (at least
+one; gifts to one person are not capped) and recorded only after the verdict refund went through, so a failed relay
+never locks a person out; a claimer's account is sponsored only when the claim is submitted, not at the eligibility
+step; claim and approval routes are limited per client (30 a minute, in memory; the address is never stored or logged);
+an expiry read error is isolated per gift and notice sends time out after 15 s; the tenant role has no access to the
+shared `corporate_actions` and `chain_cursors` tables. Accepted: the relayer nonce queue is per process, which matches
+the lifted single-sender lease (only one process holds the relayer key at a time); the M06 claim principal must
+normalize platform ids the same way drafts do and must never log a link secret.

@@ -47,6 +47,12 @@ importers:
       '@passround/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@passround/eligibility':
+        specifier: workspace:*
+        version: link:../../packages/eligibility
+      '@passround/gifts':
+        specifier: workspace:*
+        version: link:../../packages/gifts
       '@passround/infra':
         specifier: workspace:*
         version: link:../../infra
@@ -201,6 +207,34 @@ importers:
       viem:
         specifier: 2.57.18
         version: 2.57.18(typescript@5.9.3)
+
+  packages/gifts:
+    dependencies:
+      '@passround/chain':
+        specifier: workspace:*
+        version: link:../chain
+      '@passround/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@passround/eligibility':
+        specifier: workspace:*
+        version: link:../eligibility
+      '@passround/stocks':
+        specifier: workspace:*
+        version: link:../stocks
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      viem:
+        specifier: 2.57.18
+        version: 2.57.18(typescript@5.9.3)
+    devDependencies:
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      ox:
+        specifier: 0.14.65
+        version: 0.14.65(typescript@5.9.3)
 
   packages/policy:
     dependencies:

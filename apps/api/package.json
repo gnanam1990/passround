@@ -10,15 +10,17 @@
   "dependencies": {
     "@passround/chain": "workspace:*",
     "@passround/domain": "workspace:*",
+    "@passround/eligibility": "workspace:*",
+    "@passround/gifts": "workspace:*",
     "@passround/infra": "workspace:*",
     "@passround/policy": "workspace:*",
     "@passround/reconciliation": "workspace:*",
+    "@passround/stocks": "workspace:*",
     "@passround/telegram": "workspace:*",
     "fastify": "5.12.8",
     "pg": "8.23.1",
     "qrcode-generator": "1.4.4",
-    "viem": "2.57.18",
-    "@passround/stocks": "workspace:*"
+    "viem": "2.57.18"
   },
   "devDependencies": {
     "@types/jsdom": "21.1.7",

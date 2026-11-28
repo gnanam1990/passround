@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { getAddress, type Address, type Hex } from "viem";
 import { baseNetwork, BASE_SEPOLIA, type GasPolicy } from "@passround/chain";
+import { loadGiftConfig, type GiftConfig } from "./gift-config.ts";
 import { keyMaterialFromEnv, type KeyMaterial } from "@passround/domain";
 
 /** "local" runs on anvil. The Base environments are M00 placeholders; M04 wires them. */
@@ -29,6 +30,8 @@ export interface RuntimeConfig {
   /** Symbol of the deployment's asset (M02: one asset; M03 adds the per-asset allowlist). Decimals are always 8. */
   assetSymbol: string;
   /** Base Builder Code (ERC-8021 suffix on user operations and relayer transactions), or null. */
+  /** Stock gifts (M05); null when GIFT_VAULT_ADDRESS is not set. */
+  gifts: GiftConfig | null;
   builderCode: string | null;
   sponsorship: boolean;
   gas: GasPolicy;
@@ -181,6 +184,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
   const bindingSignerKey = keyRef("BINDING_SIGNER_KEY_REF");
   if (relayerKey.length === 66 && relayerKey.toLowerCase() === bindingSignerKey.toLowerCase())
     problems.push("the relayer and the binding signer must be different keys");
+  const gifts = loadGiftConfig(
+    env,
+    { remote, resolveKeyRef: (ref) => resolveKeyRef(ref, env), otherKeys: [relayerKey, bindingSignerKey] },
+    problems,
+  );
 
   let keyMaterial: KeyMaterial = { kek: Buffer.alloc(0), commitmentKey: Buffer.alloc(0), keyVersion: 1 };
   try {
@@ -331,6 +339,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig 
     },
     assetSymbol,
     builderCode,
+    gifts,
     sponsorship,
     gas,
     logChunkBlocks: int("BASE_LOG_CHUNK_BLOCKS", BASE_SEPOLIA.maxLogRangeBlocks),

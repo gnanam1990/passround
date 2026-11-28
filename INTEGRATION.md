@@ -76,3 +76,16 @@ Code, scripts and local runs are merged; these steps put them on Base Sepolia. O
 - [ ] **Verify contracts.** With a BaseScan API key (owner account): `forge verify-contract` for the factory, paymaster and
   vault on Base Sepolia. Verify: the three pages show "Contract Source Code Verified".
 - [ ] **Sequencer endpoint.** `cast chain-id --rpc-url https://sepolia-sequencer.base.org` answers 84532 (D-37 assumes it).
+
+## M05 — gift, claim and keeper services
+- [ ] **Accept the paymaster (D-44).** After the M04 deploy: `cast send <paymaster> "acceptOwnership()" --rpc-url
+  $BASE_SEPOLIA_RPC_URL --private-key $RELAYER_PRIVATE_KEY`. Verify: `cast call <paymaster> "owner()(address)"` is the
+  relayer address.
+- [ ] **Server env for gifts.** Set `GIFT_VAULT_ADDRESS`, `GIFT_ASSETS`, `GIFT_VAULT_START_BLOCK` (from
+  `deployments/base-sepolia.json`), `COMPLIANCE_SIGNER_KEY_REF`, `IDENTITY_SALT` (32 random bytes), `GIFT_INTERNAL_TOKEN`,
+  `PUBLIC_BASE_URL`, `COUNTRY_SIGNAL_SOURCE=cloudflare` and `EDGE_SHARED_SECRET`, plus a Cloudflare transform rule that
+  adds `x-passround-edge: <EDGE_SHARED_SECRET>` to every request to the origin. Verify: the server starts and
+  `GET /v1/public/stats` answers with `ok: true`.
+- [ ] **Tagged Sepolia run.** With the server on Base Sepolia and the M06 Telegram adapter: one gift drafted from chat,
+  approved, claimed by a second account, one slot declined, one refunded after expiry. Verify: the five transaction
+  hashes open on sepolia.basescan.org and are copied into `PROVEN.md`; `/v1/public/stats` counts them.

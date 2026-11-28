@@ -60,6 +60,8 @@ export interface ControlPlane {
     /** Optional funding hint shown on the wallet page (testnet faucet). */
     faucetHint?: string;
   };
+  /** Stock gifts (M05): routes and one worker tick. Absent when GIFT_VAULT_ADDRESS is not set. */
+  gifts?: import("./gift-runtime.ts").GiftRuntime;
 }
 
 export interface AdapterRoute {

@@ -43,7 +43,7 @@ export interface DeploymentReader {
 }
 
 /** Checks on chain that the deployment file names real, wired contracts before any key signs anything. */
-export async function checkDeploymentOnChain(r: DeploymentReader, d: BaseDeployment, deployer: Address): Promise<void> {
+export async function checkDeploymentOnChain(r: DeploymentReader, d: BaseDeployment, owner: Address): Promise<void> {
   const stock = d.assets[0]!.address;
   const named: [string, Address][] = [
     ["entryPoint", d.entryPoint],
@@ -57,9 +57,11 @@ export async function checkDeploymentOnChain(r: DeploymentReader, d: BaseDeploym
     if (!code || code === "0x") throw new Error(`deployment check: ${name} ${a} has no code`);
   }
   const pm = SponsorPaymasterArtifact.abi as readonly unknown[];
-  const owner = getAddress((await r.readContract({ address: d.paymaster, abi: pm, functionName: "owner" })) as Address);
-  if (owner !== getAddress(deployer))
-    throw new Error("deployment check: the paymaster is not owned by the deployer key");
+  const current = getAddress(
+    (await r.readContract({ address: d.paymaster, abi: pm, functionName: "owner" })) as Address,
+  );
+  if (current !== getAddress(owner))
+    throw new Error("deployment check: the paymaster is not owned by the relayer key (run acceptOwnership, D-44)");
   if (!(await r.readContract({ address: d.paymaster, abi: pm, functionName: "callTargets", args: [d.vault] })))
     throw new Error("deployment check: the paymaster does not sponsor calls to the vault");
   if (!(await r.readContract({ address: d.paymaster, abi: pm, functionName: "approveTokens", args: [stock] })))
@@ -125,7 +127,7 @@ async function run(root: string, env: SepoliaRunEnv): Promise<void> {
   if (BigInt(await publicClient.getChainId()) !== BASE_SEPOLIA.chainId) throw new Error("the RPC is not Base Sepolia");
   const deployer = createWalletClient({ account: privateKeyToAccount(env.deployerKey), chain, transport });
   const relayer = createWalletClient({ account: privateKeyToAccount(env.relayerKey), chain, transport });
-  await checkDeploymentOnChain(publicClient as unknown as DeploymentReader, d, deployer.account.address);
+  await checkDeploymentOnChain(publicClient as unknown as DeploymentReader, d, relayer.account.address);
   const stock = d.assets[0]!.address;
   const fees = await publicClient.estimateFeesPerGas();
   const report = await runGiftScenario({
@@ -147,7 +149,7 @@ async function run(root: string, env: SepoliaRunEnv): Promise<void> {
       return hash;
     },
     async sponsor(account) {
-      const hash = await deployer.writeContract({
+      const hash = await relayer.writeContract({
         address: d.paymaster,
         abi: SponsorPaymasterArtifact.abi,
         functionName: "setSponsored",

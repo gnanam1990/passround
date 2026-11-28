@@ -112,13 +112,13 @@ describe("on-chain deployment check", () => {
     },
   });
 
-  it("passes for a wired deployment owned by the deployer", async () => {
+  it("passes for a wired deployment owned by the relayer", async () => {
     await expect(checkDeploymentOnChain(reader(), d, deployer)).resolves.toBeUndefined();
   });
 
   it.each([
     [{ noCode: A(0xf3) }, /vault .* has no code/],
-    [{ owner: A(0x99) }, /not owned by the deployer/],
+    [{ owner: A(0x99) }, /not owned by the relayer/],
     [{ target: false }, /calls to the vault/],
     [{ token: false }, /approve on the stock/],
   ])("refuses %j", async (over, re) => {

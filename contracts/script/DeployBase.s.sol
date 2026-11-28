@@ -73,7 +73,7 @@ contract DeployBase is Script {
         if (c.relayer == address(0)) revert ZeroAddress("RELAYER_ADDRESS");
     }
 
-    /// @notice Deploys and wires the contracts. The caller (the broadcaster) owns the paymaster.
+    /// @notice Deploys and wires the contracts. The paymaster's ownership is offered to the relayer (two-step).
     function deploy(Config memory c) public returns (Deployed memory d) {
         check(c);
         PasskeyAccountFactory factory = new PasskeyAccountFactory(IEntryPoint(ENTRYPOINT_V08));
@@ -86,6 +86,8 @@ contract DeployBase is Script {
         paymaster.setCallTarget(address(vault), true);
         paymaster.setApproveToken(c.stock, true);
         if (c.paymasterDeposit > 0) paymaster.deposit{value: c.paymasterDeposit}();
+        // D-44: the relayer will own the paymaster (it sponsors new accounts); it accepts with acceptOwnership().
+        paymaster.transferOwnership(c.relayer);
         d = Deployed(address(factory), address(paymaster), address(vault));
     }
 

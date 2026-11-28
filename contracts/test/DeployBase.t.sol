@@ -47,6 +47,7 @@ contract DeployBaseTest is Test {
         assertTrue(pm.callTargets(d.vault));
         assertTrue(pm.approveTokens(address(stock)));
         assertEq(pm.getDeposit(), 0.01 ether);
+        assertEq(pm.pendingOwner(), c.relayer); // D-44: the relayer accepts ownership in the integration step
         assertEq(address(PasskeyAccountFactory(d.factory).entryPoint()), ENTRYPOINT_V08);
     }
 
