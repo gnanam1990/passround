@@ -16,6 +16,27 @@ library PassroundTypes {
     bytes4 internal constant CHANNEL_INSTAGRAM = 0x49473031; // "IG01"
     uint32 internal constant VERSION = 1;
 
+    // Passround product constants, mirrored from packages/stocks/src/constants.ts (a Vitest test checks they match).
+    uint256 internal constant BASE_MAINNET_CHAIN_ID = 8453;
+    uint256 internal constant BASE_SEPOLIA_CHAIN_ID = 84532;
+    uint8 internal constant STOCK_DECIMALS = 8;
+    uint256 internal constant WAD = 1e18;
+    uint16 internal constant MIN_SLOTS = 1;
+    uint16 internal constant MAX_SLOTS = 50;
+    uint64 internal constant MIN_WINDOW_SECONDS = 1 hours;
+    uint64 internal constant MAX_WINDOW_SECONDS = 30 days;
+    uint64 internal constant TICKET_LIFETIME_SECONDS = 600;
+    uint64 internal constant CAP_RAISE_DELAY_SECONDS = 2 days;
+    uint64 internal constant SIGNER_CHANGE_DELAY_SECONDS = 2 days;
+    uint256 internal constant MESSAGE_MAX_LENGTH = 140;
+    /// B20 policy scopes (keccak256 of the scope name; docs.base.org B20 constants).
+    bytes32 internal constant TRANSFER_SENDER_POLICY =
+        0xb81736c875ab819dd97f59f2a6542cfb731ad52b4ae15a6f24df2fb02b0327f5;
+    bytes32 internal constant TRANSFER_RECEIVER_POLICY =
+        0x8a4b3fa2d8b921852bc0089c6ef0958aa6961897be36fd731330fe2cd23f8363;
+    bytes32 internal constant TRANSFER_EXECUTOR_POLICY =
+        0x10be5173aff2a44e748bd9acd8b19fe34689581398a9db7ba2fb671e786ff7d8;
+
     bytes32 internal constant OPERATION_TYPEHASH = keccak256(
         "PassroundOperation(uint32 version,uint256 chainId,address vault,address bindingRegistry,bytes32 tenantCommitment,bytes32 adapterAccountCommitment,bytes4 channelCode,bytes32 conversationHash,bytes32 sourceMessageIdHash,address sender,bytes32 recipientCommitment,uint64 recipientMappingVersion,address recipient,address asset,uint96 amount,bytes32 purposeDigest,uint8 mode,uint64 expiresAt,bytes32 nonce,bytes32 policyDigest)"
     );

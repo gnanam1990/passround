@@ -16,8 +16,8 @@ const FORBIDDEN = [["arc", "relay"].join(""), ["5042", "002"].join(""), ["rpc", 
 /** Files allowed to name the source repo: the lift record and the imported build pack (exact case only). */
 const STRING_ALLOWED = [(p) => p === "LIFTED.md", (p) => p.startsWith("docs/build-pack/")];
 
-/** Folders under docs/ that belong to this repo. Everything else under docs/ is a never_copy path. */
-const DOCS_ALLOWED = ["docs/build-pack/", "docs/posts/"];
+/** Paths under docs/ that belong to this repo (folders end in /). Everything else under docs/ is never_copy. */
+const DOCS_ALLOWED = ["docs/build-pack/", "docs/posts/", "docs/SPIKES.md"];
 
 export function forbiddenStrings() {
   return [...FORBIDDEN];
@@ -32,7 +32,8 @@ function neverCopyRule(rawPath) {
   if (dirs.includes("evidence")) return "evidence/";
   if (dirs.includes(".devin")) return ".devin/";
   if (path.startsWith("data/")) return "data/";
-  if (path.startsWith("docs/") && !DOCS_ALLOWED.some((d) => rawPath.startsWith(d))) return "docs/";
+  const docsAllowed = (d) => (d.endsWith("/") ? rawPath.startsWith(d) : rawPath === d);
+  if (path.startsWith("docs/") && !DOCS_ALLOWED.some(docsAllowed)) return "docs/";
   if (base === "agents.md") return "AGENTS.md";
   if (base === "render.yaml") return "render.yaml";
   if (base === ".env") return ".env";

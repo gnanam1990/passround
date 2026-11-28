@@ -2,7 +2,7 @@
 // (eth_chainId, eth_getCode on the EntryPoint) before anything relies on them.
 import { getAddress, type Chain } from "viem";
 
-/** Canonical ERC-4337 EntryPoint v0.8 (CREATE2, same address on every chain). ⚠ M04 checks it on Base. */
+/** Canonical ERC-4337 EntryPoint v0.8 (CREATE2). Code present on Base and Base Sepolia (checked in M01, docs/SPIKES.md S2). */
 const ENTRYPOINT_V08 = getAddress("0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108");
 
 export const BASE_SEPOLIA = {

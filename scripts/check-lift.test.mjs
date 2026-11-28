@@ -19,6 +19,7 @@ const clean = {
   "LIFTED.md": `Lifted from gnanam1990/${SOURCE_NAME} (${SOURCE_CAMEL}).\n`,
   "docs/build-pack/README.md": `Source: ${SOURCE_NAME}, chain ${ARC_CHAIN_ID}, ${ARC_RPC}\n`,
   "docs/posts/M00.md": "Day 1 of Passround\n",
+  "docs/SPIKES.md": "# Spikes\n",
   ".env.example": "PUBLIC_BASE_URL=\n",
   "packages/domain/src/index.ts": "export const x = 1;\n",
 };
@@ -45,6 +46,7 @@ describe("check-lift", () => {
     "docs/decisions/DR-0001.md",
     "docs/spec/prd.md",
     "docs/anything-else.md",
+    "docs/SPIKES.md.private",
     "apps/api/evidence/x.json",
   ])("fails when the never_copy path %s exists", (path) => {
     const problems = run({ ...clean, [path]: "x" });

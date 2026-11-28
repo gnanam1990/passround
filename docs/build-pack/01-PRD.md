@@ -105,3 +105,9 @@ No fee during the quest. Later options (not built): a small flat fee per gift pa
 
 ## 10. Risks and cuts
 See `08-reference/risk-register.md` and `08-reference/cut-list.md`.
+
+## 11. Changes after M01 (2026-11-28, see DECISIONS.md D-14, D-15)
+- **Telegram is a plain bot.** Telegram's rules make Mini Apps with crypto TON-only, so the claim is not a Telegram
+  Mini App: the gift card's button opens the Passround web claim page in the browser, where the receiver uses a passkey.
+- **Channels in v0.1:** Telegram and web. Slack is dropped (its Marketplace excludes apps that enable crypto
+  transactions). Discord and LINE are behind feature flags, off until the owner confirms their rules; LINE never in Japan.

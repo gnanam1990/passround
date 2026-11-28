@@ -29,3 +29,20 @@ Test-first evidence:
   then passed after the squash.
 
 No transactions were sent. Nothing was deployed.
+
+## M01 — spikes and constants (2026-11-28)
+
+| Command | Exit | Result |
+|---|---|---|
+| `pnpm check:lift` / `verify` / `format` / `lint` / `typecheck` / `build` | 0 | clean |
+| `pnpm test` | 0 | Vitest: 26 files, 250 tests passed (new: constants 15, Builder Code suffix 2, check:lift 40 in total) |
+| `pnpm test:contracts` | 0 | forge: 76 passed, 1 suite skipped (the opt-in fork suite without `BASE_FORK_RPC`) |
+| `BASE_FORK_RPC=https://mainnet.base.org forge test --network base --hardfork base:Denim --match-contract B20ForkTest` | 0 | 2/2: live NVDAc read through the B20 precompile; SpikeVault pull-hold-push of 0.001 NVDAc on the fork |
+| `cast call` reads on Base mainnet (block ≈ 63,249,053) | 0 | policy ids, `isAuthorized`, `isPaused`, `decimals`, `uiMultiplier` for NVDAc, TSLAc, AAPLc, SNDKc (docs/SPIKES.md) |
+| `cast code 0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108` on 8453 and 84532 | 0 | EntryPoint v0.8 code present on both |
+| `cast logs …` on the public RPC | 1 | HTTP 429 "request limit reached" (why an RPC provider is needed) |
+
+Test-first evidence: `packages/stocks/test/constants.test.ts` failed with "Cannot find module '../src/constants.ts'"
+before the constants existed; `check:lift` tests failed (37) once `docs/SPIKES.md` joined the clean fixture, then passed.
+
+No mainnet or Sepolia transaction was sent in M01 so far.
