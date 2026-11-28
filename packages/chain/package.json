@@ -1,0 +1,13 @@
+{
+  "name": "@passround/chain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Contract artifacts, local chain harness, UserOperation and WebAuthn tooling.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "viem": "2.57.18"
+  }
+}

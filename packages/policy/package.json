@@ -1,0 +1,16 @@
+{
+  "name": "@passround/policy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic payment policy and approval verification (M03).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@passround/chain": "workspace:*",
+    "@passround/domain": "workspace:*",
+    "pg": "8.23.1",
+    "viem": "2.57.18"
+  }
+}

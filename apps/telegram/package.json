@@ -1,0 +1,17 @@
+{
+  "name": "@passround/telegram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram bot and Mini App adapter (M05).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@passround/domain": "workspace:*",
+    "@passround/policy": "workspace:*",
+    "@passround/reconciliation": "workspace:*",
+    "pg": "8.23.1",
+    "viem": "2.57.18"
+  }
+}

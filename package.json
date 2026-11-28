@@ -1,0 +1,44 @@
+{
+  "name": "passround",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Passround: gift tokenized stocks inside chat apps on Base.",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22.12.0 <23",
+    "pnpm": "10.34.9"
+  },
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap-foundry.mjs",
+    "start": "tsx --env-file-if-exists=.env apps/api/src/main.ts",
+    "dev:local": "tsx apps/api/test/dev-local.ts",
+    "format": "prettier --check . && node scripts/forge.mjs fmt --check",
+    "format:write": "prettier --write . && node scripts/forge.mjs fmt",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @passround/web exec tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:contracts": "node scripts/forge.mjs test",
+    "test:web": "pnpm --filter @passround/web run build && playwright test -c apps/web/playwright.config.ts",
+    "gen": "node tools/harness/generate.mjs",
+    "migrate:check": "tsx infra/db/migrate-check.ts",
+    "build": "node scripts/build.mjs",
+    "verify": "node tools/harness/verify.mjs",
+    "verify:release": "node tools/harness/verify.mjs --release",
+    "ci": "pnpm verify && pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm check:lift && pnpm test:contracts && pnpm build",
+    "ci:local": "node scripts/ci-local.mjs",
+    "check:lift": "node scripts/check-lift-cli.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
+    "eslint": "10.14.0",
+    "prettier": "3.10.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "5.1.0"
+  }
+}

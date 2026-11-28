@@ -1,0 +1,12 @@
+{
+  "description": "perSlot = floor(totalRaw / slots); pulled = perSlot * slots; remainder stays with the sender. Refuse slots outside 1..50 or perSlot = 0.",
+  "cases": [
+    { "totalRaw": "100000000", "slots": 5, "perSlot": "20000000", "pulled": "100000000", "remainder": "0" },
+    { "totalRaw": "100000000", "slots": 3, "perSlot": "33333333", "pulled": "99999999", "remainder": "1" },
+    { "totalRaw": "1", "slots": 1, "perSlot": "1", "pulled": "1", "remainder": "0" },
+    { "totalRaw": "10000000", "slots": 50, "perSlot": "200000", "pulled": "10000000", "remainder": "0" },
+    { "totalRaw": "7", "slots": 10, "error": "PER_SLOT_ZERO" },
+    { "totalRaw": "10000001", "slots": 51, "error": "SLOTS_OUT_OF_RANGE" },
+    { "totalRaw": "10000000", "slots": 0, "error": "SLOTS_OUT_OF_RANGE" }
+  ]
+}

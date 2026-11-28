@@ -1,0 +1,27 @@
+{
+  "name": "@passround/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Control-plane HTTP API (Fastify).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@passround/chain": "workspace:*",
+    "@passround/domain": "workspace:*",
+    "@passround/infra": "workspace:*",
+    "@passround/policy": "workspace:*",
+    "@passround/reconciliation": "workspace:*",
+    "@passround/telegram": "workspace:*",
+    "fastify": "5.12.8",
+    "pg": "8.23.1",
+    "qrcode-generator": "1.4.4",
+    "viem": "2.57.18"
+  },
+  "devDependencies": {
+    "@types/jsdom": "21.1.7",
+    "axe-core": "4.10.3",
+    "jsdom": "26.1.0"
+  }
+}
