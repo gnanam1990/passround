@@ -74,3 +74,6 @@ block ≈ 63,249,053). **Status:** DONE = answered; PARTIAL = the code-level hal
 - **Blocked:** `eth_getLogs` for `Announcement(address,string,string,string)` (topic `0xccebf821…13f7`) is refused by the
   public RPC (HTTP 429 even for 1,000 blocks), and Base Blockscout sits behind a bot check. **Pending [HUMAN]:** an RPC
   provider account (also needed by the keeper), then resolve one action with `/corporate-actions/{id}`.
+- **Live run (2026-11-28, owner's RPC):** done. SNDKc has two `Announcement` events for one 8-for-1 split; the API
+  record matches the onchain multiplier and `effectiveAt`. The API status is `CORPORATE_ACTION_STATUS_APPLIED`, which
+  `fetchCorporateAction` does not accept yet (`INTEGRATION.md`, M02). Evidence: `PROVEN.md`.
