@@ -7,9 +7,11 @@ function readJson(root, rel) {
   return JSON.parse(readFileSync(join(root, rel), "utf8"));
 }
 
-const CONTRACT_ARTIFACTS = [
+/** Contracts whose ABI and bytecode are exported to TypeScript (also used by the harness tests). */
+export const CONTRACT_ARTIFACTS = [
   ["ClaimVault", "ClaimVault.sol"],
   ["ClaimVaultV3", "ClaimVaultV3.sol"],
+  ["PassroundVault", "PassroundVault.sol"],
   ["RecipientBindingRegistry", "RecipientBindingRegistry.sol"],
   ["PasskeyAccount", "PasskeyAccount.sol"],
   ["PasskeyAccountFactory", "PasskeyAccountFactory.sol"],

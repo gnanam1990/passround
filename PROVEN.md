@@ -60,3 +60,19 @@ No mainnet or Sepolia transaction was sent in M01 so far.
 Test-first evidence: `units.test.ts` failed with "toUIAmount is not a function", `registry.test.ts` with
 "Cannot read properties of undefined (reading 'load')", `eligibility.test.ts` with "Cannot find module", and
 `money-hygiene.test.ts` failed on the USDC helpers in domain money code, before each implementation.
+
+## M03 — PassroundVault (2026-11-28)
+
+| Command | Exit | Result |
+|---|---|---|
+| `pnpm test:contracts` | 0 | forge: 164 passed, 2 skipped (the two opt-in fork suites without `BASE_FORK_RPC`). New: fund 23, claim 19, refund and cancel 17, owner 22 (4 from the review fixes, first failing with "PendingSignerCancelled not found"), DevToken path 1, fuzz 2, invariant suite with handler check |
+| fuzz `testFuzz_fundThenSettleEverySlot`, `testFuzz_claimOutsideTheWindowReverts` | 0 | 10,000 runs each |
+| invariants 1-7 (`PassroundVault.invariant.t.sol`) | 0 | 256 runs x depth 100 = 25,600 handler calls, 0 failures |
+| `BASE_FORK_RPC=https://mainnet.base.org forge test --network base --hardfork base:Denim --match-contract "PassroundVaultForkTest\|B20ForkTest"` | 0 | 3/3: PassroundVault funds 3 slots of live NVDAc, a ticket claim pays 0.0005 share, a verdict and an expiry refund pay the sender, the vault ends at 0 (fork simulation) |
+| `forge lint` on the new contracts | 0 | 22 warnings, all triaged in D-35 |
+
+Gas (one measurement each, local EVM): `fund` 1 slot 215,140 (50 slots costs the same: slot states are lazy);
+`claim` 183,440; `refundIneligible` 159,637; `refundExpired` 1 slot 111,687, 47 slots 1,380,392 (one transfer).
+
+Test-first evidence: the vault test files were written before `PassroundVault.sol` existed; the claim test's expected
+event order was corrected to effects-before-call before the first green run.

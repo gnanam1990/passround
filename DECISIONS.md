@@ -162,3 +162,50 @@ check is replaced by a required "asset reports 8 decimals" check, and the server
 `request`/`split` chat commands only produced links to the public pay pages already removed in M00, so they were
 deleted (`/split` answers with a pointer to `/give`). The Telegram `/pay` parser still reads 6-place amounts; M06
 replaces `/pay` with `/give` in shares.
+
+## M03 — PassroundVault (2026-11-28)
+
+**D-31 A new vault, Tyzer patterns kept.** `PassroundVault` is written fresh against 02-TDD.md 3, keeping the Tyzer
+vault's exact-delta `_pull`/`_push` (the vault balance and the receiver must move by exactly the amount), the reentrancy
+guard on every state-changing gift function, checks-effects-interactions (events before the token call) and
+`block.timestamp` windows. The lifted `ClaimVault`/`ClaimVaultV3` stay in the tree until M05 rewires the server.
+
+**D-32 Slots and terms.** Slots are numbered from 0 to `slots - 1`. Only terminal slot states are stored (a slot of a
+known gift without one is OPEN), so funding costs the same for 1 or 50 slots (about 215k gas). `notBefore` of 0 or in
+the past is stored as the funding time. `GiftTerms.channel` is a `uint8` (1 Telegram, 2 Discord, 3 Slack, 4 LINE,
+5 Web, 6 Link), as in the TDD interface; the identity commitment keeps the bytes4 channel code.
+
+**D-33 Tickets, verdicts and the signer.** The signer is an ECDSA key (OpenZeppelin `tryRecoverCalldata`, low-s only).
+A ticket may be valid for at most `TICKET_LIFETIME` (600 s) from now; nonces are global. An identity is marked used on a
+gift by a claim **and** by an ineligible verdict, so a person refused once cannot later claim another slot of the same
+gift. Verdicts need a non-zero reason and `issuedAt <= now`. `revokeSigner` clears the active signer at once (a matured
+proposal is revoked with it); a proposal made before the revoke still activates when its delay ends. Verdicts signed by
+a replaced or revoked signer are refused.
+
+**D-34 Owner configuration.** `setAssetConfig` applies only tightening changes (never enables, never raises a cap);
+everything else goes through `queueAssetConfig` with the exact config hash, executable by anyone after 2 days and
+cancellable by the owner. The first signer and the launch assets are set in the constructor and are active at once:
+deployment is public and nothing can be funded before it, and this avoids a 2-day wait between deploy and first gift.
+`renounceOwnership` always reverts (an ownerless vault could not tighten caps or pause). The vault only uses the B20 memo
+transfers (no plain ERC-20 fallback); `DevToken` gained `transferWithMemo`/`transferFromWithMemo` so the local chain uses
+the same path. A token returning `false` reverts with `TransferFailed`.
+
+**D-35 Static check: `forge lint` (Slither is not installed; no install without the owner's OK).** Findings on
+`PassroundVault.sol`, all triaged as intended:
+- `block-timestamp` (10): unlock, expiry, ticket and delay windows are hours to days long; a few seconds of block-time
+  drift cannot change an outcome that matters.
+- `unsafe-typecast` (4): `uint64(block.timestamp)` cannot truncate for billions of years.
+- `incorrect-strict-equality` (3): the exact balance-delta checks are the point (they reject fee-on-transfer and lying
+  tokens).
+- `require-revert-in-loop` (2): a slot list with one closed slot must revert as a whole (03-TEST-PLAN.md).
+- `reentrancy-events` (3): the only call before those events is the `ecrecover` precompile inside signature checking;
+  the token call comes after the events and every entry point is `nonReentrant`. False positive.
+
+**D-36 Security review of the vault (independent reviewer, no HIGH or CRITICAL).** Fixed: (1) a tightening through
+`setAssetConfig` now drops any queued change for that asset, so a raise queued before an incident cannot undo an
+emergency disable when it matures; (2) `cancelPendingSigner` withdraws a proposed signer before it becomes active.
+Accepted and documented: anyone with tokens can fill `maxAssetOpen` with their own gifts (they can cancel at any time;
+the owner can lower caps; caps are small by design); a batch `refundExpired`/`cancel` reverts as a whole if another call
+closes one of its slots first (nothing is lost, the caller retries; the server sends one slot per call when racing);
+verdicts carry no expiry (a stale verdict can only return a slot to the gift's own sender; the server signs verdicts
+only at a final answer); a token-level clawback, pause or block can strand open slots (02-TDD.md 3.2 limit).
