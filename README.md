@@ -17,8 +17,16 @@ are in `docs/SPIKES.md`.
 Apps with crypto) and the web. Discord and LINE stay off until their platform rules are confirmed. No Slack.
 
 ## What is live
-_Nothing yet. The Base Sepolia deploy and the scripted gift run are ready to run (M04, `INTEGRATION.md`); their
-addresses and transaction links go here, then mainnet in M09._
+Base Sepolia (testnet), deployed 2026-11-28. Mainnet comes in M09.
+
+| Contract | Address |
+|---|---|
+| PassroundVault | [`0x23DD74Cb889f270BD0dB2145A858e4912072db7A`](https://sepolia.basescan.org/address/0x23DD74Cb889f270BD0dB2145A858e4912072db7A) |
+| PasskeyAccountFactory | [`0x90a1EAfe8A64b7416Af2d6AD4003D66Ca43c1c53`](https://sepolia.basescan.org/address/0x90a1EAfe8A64b7416Af2d6AD4003D66Ca43c1c53) |
+| SponsorPaymaster | [`0x64cA19fed8A6C87411C42E7Ec879a33DF610Eee7`](https://sepolia.basescan.org/address/0x64cA19fed8A6C87411C42E7Ec879a33DF610Eee7) |
+| PRTST test stock (B20 Asset, 8 decimals) | [`0xb20000000000000000000095149dE59BfCB3259E`](https://sepolia.basescan.org/address/0xb20000000000000000000095149dE59BfCB3259E) |
+
+The scripted gift run (fund, claim, expiry refund, all with the Builder Code) is in `PROVEN.md`.
 
 ## What is mocked
 - Tests use `DevToken` (a local 8-decimal ERC-20 with B20 memo transfers) and `MockB20` (multiplier, transfer policy,
