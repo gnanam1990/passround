@@ -49,9 +49,30 @@ function canonicalPaymaster(paymaster: Address | undefined): Hex {
     : "0x";
 }
 
+/** Where a fee quote reads the chain: a ChainReader, or a public client through feeSourceOf. */
+export interface FeeSource {
+  baseFee(): Promise<bigint>;
+  client: { estimateMaxPriorityFeePerGas(): Promise<bigint> };
+}
+
+/** A fee source over a plain public client (the latest block's base fee, else the gas price). */
+export function feeSourceOf(client: {
+  getBlock(): Promise<{ baseFeePerGas: bigint | null }>;
+  getGasPrice(): Promise<bigint>;
+  estimateMaxPriorityFeePerGas(): Promise<bigint>;
+}): FeeSource {
+  return {
+    async baseFee() {
+      const b = await client.getBlock();
+      return b.baseFeePerGas ?? (await client.getGasPrice());
+    },
+    client,
+  };
+}
+
 /** Fee quote for CHAIN mode: 2x the current base fee plus a capped priority fee, clamped to the cap. */
 export async function quoteGasFees(
-  reader: ChainReader,
+  reader: FeeSource,
   policy: Extract<GasPolicy, { mode: "CHAIN" }>,
 ): Promise<{ maxFeePerGas: bigint; maxPriorityFeePerGas: bigint; baseFee: bigint }> {
   const baseFee = await reader.baseFee();

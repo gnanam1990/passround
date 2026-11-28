@@ -14,6 +14,7 @@ import {
   type PublicClient,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import type { GasPolicy } from "@passround/chain";
 import {
   cachedStats,
   dbSenderDirectory,
@@ -110,6 +111,8 @@ export interface GiftRuntimeInput {
   rp: { origin: string; rpId: string };
   builderCode: string | null;
   explorer: string;
+  /** The server's gas policy (config.gas): fee caps on Base, fixed fees on a local chain. */
+  gas: GasPolicy;
   log: (event: string, fields: Record<string, unknown>) => void;
   /** Filled in by the chat adapters (M06). */
   senders?: SenderDirectory;
@@ -166,6 +169,7 @@ export function buildGiftRuntime(i: GiftRuntimeInput): GiftRuntime {
     allowUnknownSignal: i.config.allowUnknownSignal,
     publicBaseUrl: i.config.publicBaseUrl,
     rp: i.rp,
+    gas: i.gas,
     log: i.log,
   };
   const catalog = new StockCatalog((url) => fetch(url));

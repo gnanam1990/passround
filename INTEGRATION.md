@@ -9,7 +9,7 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
 `0xD5fD89f11B45D313f5f81Bae72609B9b2BE61172` (keys only in the gitignored `.env`; DECISIONS.md D-23).
 
 ## Shared owner setup (do once, first)
-- [ ] **Fund the Sepolia deployer** with about 0.05 ETH (https://portal.cdp.coinbase.com/onchain-tools/faucet, Base Sepolia).
+- [ ] **Fund the Sepolia deployer** with 0.002 ETH (measured budget, D-76; https://portal.cdp.coinbase.com/onchain-tools/faucet, Base Sepolia).
   Verify: `cast balance 0x179bf809D16379BA3A6100C7936789f3310c953E --rpc-url https://sepolia.base.org` > 0.
 - [ ] **Fund the mainnet spike address** with about USD 1 of ETH on Base. Verify with `cast balance … --rpc-url https://mainnet.base.org`.
 - [x] **RPC provider** (CDP or Alchemy, Base mainnet and Base Sepolia). Owner creates the account and puts the URLs in
@@ -69,11 +69,18 @@ Keys and addresses already made: Sepolia deployer `0x179bf809D16379BA3A6100C7936
 Code, scripts and local runs are merged; these steps put them on Base Sepolia. Order matters.
 - [ ] **Keys.** Make a relayer key and a compliance signer key for Sepolia (three different keys with the deployer).
   Put them in `.env` as `RELAYER_PRIVATE_KEY` and `COMPLIANCE_SIGNER_PRIVATE_KEY`; never commit or paste them.
-- [ ] **Fund.** The deployer (shared setup) needs about 0.05 Sepolia ETH; send about 0.01 to the relayer address.
+- [ ] **Fund.** The deployer (shared setup) needs 0.002 Sepolia ETH (D-76); send 0.0003 to the relayer address.
 - [ ] **Test stock (S3).** Create the 8-decimal B20 test asset through the factory with the deployer (it keeps the mint
   role). Verify: `cast call <stock> "decimals()(uint8)"` is 8.
+  Command (ABI from docs.base.org IB20Factory and the Asset guide; simulated with `eth_call` on 28 Nov 2026,
+  255,555 gas): `createB20(uint8,bytes32,bytes,bytes[])` on `0xB20f000000000000000000000000000000000000` with
+  variant `0` (Asset), salt `cast keccak "passround-test-stock-v1"`, params
+  `cast abi-encode "f((uint8,string,string,address,uint8))" "(1,Passround Test Stock,PRTST,<deployer>,8)"`, and
+  init calls `grantRole(MINT_ROLE, <deployer>)` and `grantRole(OPERATOR_ROLE, <deployer>)` (OPERATOR sets the UI
+  multiplier with `updateUIMultiplier(uint256,uint256)`). The simulated address is
+  `0xb20000000000000000000095149dE59BfCB3259E`; the real send must return the same address.
 - [ ] **Deploy.** From `contracts/`: `STOCK_ADDRESS=<stock> VAULT_OWNER=<deployer> COMPLIANCE_SIGNER=<signer address>
-  RELAYER_ADDRESS=<relayer address> forge script script/DeployBase.s.sol --rpc-url $BASE_SEPOLIA_RPC_URL --private-key
+  RELAYER_ADDRESS=<relayer address> PAYMASTER_DEPOSIT_WEI=300000000000000 forge script script/DeployBase.s.sol --rpc-url $BASE_SEPOLIA_RPC_URL --private-key
   $SEPOLIA_DEPLOYER_PRIVATE_KEY --broadcast`. Verify: `deployments/base-sepolia.json` exists and the README table gets the
   three addresses.
 - [ ] **Builder Code (S5).** Owner registers the app on dashboard.base.org and puts the code in `.env` as `BUILDER_CODE`.

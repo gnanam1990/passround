@@ -196,6 +196,7 @@ export function buildRuntime(
         rp: { origin: config.approvalOrigin, rpId: config.rpId },
         builderCode: config.builderCode,
         explorer: baseNetwork(config.chainId)?.explorer ?? "http://localhost",
+        gas: config.gas,
         log,
       })
     : undefined;

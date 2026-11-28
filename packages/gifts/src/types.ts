@@ -1,6 +1,7 @@
 // Shared types for the gift services (02-TDD.md 7).
 import type pg from "pg";
 import type { Account, Address, Chain, Hex, LocalAccount, PublicClient, Transport, WalletClient } from "viem";
+import type { GasPolicy } from "@passround/chain";
 
 /** A passkey's P-256 public key (all the gift services need; credential ids live with the client). */
 export interface P256Key {
@@ -52,7 +53,10 @@ export interface GiftDeps {
   allowUnknownSignal: boolean;
   publicBaseUrl: string;
   rp: { origin: string; rpId: string };
+  /** Fixed fees (tests only); otherwise `gas` decides. */
   fees?: { maxFeePerGas: bigint; maxPriorityFeePerGas: bigint };
+  /** CHAIN: fees quoted from the chain (2x base fee + priority) under the caps. FIXED or absent: local fixed fees. */
+  gas?: GasPolicy;
   now?: () => Date;
   log?: (event: string, fields: Record<string, unknown>) => void;
 }
@@ -90,6 +94,7 @@ export type GiftErrorCode =
   | "ALREADY_TAKEN"
   | "RATE_LIMITED"
   | "SIMULATION_FAILED"
-  | "SUBMIT_FAILED";
+  | "SUBMIT_FAILED"
+  | "GAS_PRICE_HIGH";
 
 export const nowOf = (d: GiftDeps): Date => (d.now ? d.now() : new Date());

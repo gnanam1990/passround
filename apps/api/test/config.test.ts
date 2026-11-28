@@ -143,6 +143,40 @@ describe("gift settings", () => {
     expect(problems(gifts(over))).toContain(message);
   });
 
+  it("cap gas fees at Base levels by default, and let the env set the caps", () => {
+    // Base base fee is about 0.005 gwei; the old Arc defaults (200 gwei) would let a spike drain the deposit.
+    expect(loadConfig(gifts()).gas).toEqual({
+      mode: "CHAIN",
+      maxFeePerGasCap: 100_000_000n,
+      maxPriorityFeePerGasCap: 10_000_000n,
+    });
+    expect(
+      loadConfig(gifts({ GAS_MAX_FEE_PER_GAS_WEI: "50000000", GAS_MAX_PRIORITY_FEE_PER_GAS_WEI: "2000000" })).gas,
+    ).toEqual({ mode: "CHAIN", maxFeePerGasCap: 50_000_000n, maxPriorityFeePerGasCap: 2_000_000n });
+  });
+
+  it("hand the server's gas policy to the gift services", async () => {
+    const { buildGiftRuntime } = await import("../src/gift-runtime.ts");
+    const c = loadConfig(gifts());
+    const rt = buildGiftRuntime({
+      config: c.gifts!,
+      pool: {} as never,
+      tenantId: c.tenantId,
+      chain: { id: 84532 } as never,
+      rpcUrl: "https://base-sepolia.example-rpc.test",
+      chainId: 84532n,
+      local: false,
+      relayerKey: hexKey() as never,
+      addresses: { entryPoint: A(0xe0) as never, factory: A(0xf1) as never, paymaster: A(0xf2) as never },
+      rp: { origin: "https://app.passround.test", rpId: "passround.test" },
+      builderCode: null,
+      explorer: "https://sepolia.basescan.org",
+      log: () => {},
+      gas: c.gas,
+    });
+    expect(rt.deps.gas).toEqual(c.gas);
+  });
+
   it("refuse a compliance signer that is the relayer key, without printing it", () => {
     const env = gifts();
     env.TEST_COMPLIANCE_KEY = env.TEST_RELAYER_KEY;
